@@ -1,6 +1,8 @@
 # Blender Render Controller (.NET 10)
 
-<img src="img/Welcome.png" width="320" alt="Image description">
+<p align="center">
+    <img src="img/Welcome.png" width="75%" alt="Welcome-Image">
+</p>
 
 A user-friendly web-interface implementation of key Blender workspace patterns, rewritten in HTML, CSS/SCSS and JavaScript, backed by an ASP.NET Core MVC background-rendering component. It provides a Blender-inspired Welcome screen, render configuration and monitoring, GPU/system diagnostics, and a render-results browser. The UI is intentionally browser-based; Blender itself runs as a background process.
 
@@ -22,7 +24,9 @@ Normal rendering, reading/writing the user's LocalAppData settings and results, 
 - If the probe fails or times out, the service identifies the present display-class PnP devices and refuses to restart unless exactly one is found.
 - Driver disable/enable uses Windows Configuration Manager P/Invoke; no PowerShell or external device-management executable.
 
-<img src="img/Render Results.png" width="480" alt="Image description">
+<p align="center">
+    <img src="img/Render Results.png" width="75%" alt="Render-Results">
+</p>
 
 ## Run
 
@@ -34,7 +38,9 @@ Normal rendering, reading/writing the user's LocalAppData settings and results, 
 
 For a published deployment, publish an apphost executable (`UseAppHost=true`) so the GPU probe can relaunch the same application as a child process.
 
-<img src="img/Render.png" width="480" alt="Image description">
+<p align="center">
+    <img src="img/Render.png" width="75%" alt="Render-Image">
+</p>
 
 ## Important engineering notes
 
