@@ -1,0 +1,131 @@
+@model BlenderRenderController.Models.RenderResultsPageViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Blender - Render Results";
+    var currentScene = Model.Scenes.FirstOrDefault(x => string.Equals(x.Scene, Model.SelectedScene, StringComparison.OrdinalIgnoreCase));
+    var selectedExtension = System.IO.Path.GetExtension(Model.SelectedResult ?? "").ToLowerInvariant();
+    var isVideo = selectedExtension is ".mp4" or ".webm" or ".mov" or ".m4v";
+    var mediaUrl = Model.SelectedResult is null ? null : Url.Action("Media", "RenderResults", new { scene = Model.SelectedScene, path = Model.SelectedResult });
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blender | Render Results</title>
+    <style>
+        :root { color-scheme: dark; --bg:#202124; --panel:#292b2e; --panel2:#34363a; --border:#171819; --muted:#a4a7ad; --text:#e5e6e8; --orange:#e87932; }
+        * { box-sizing:border-box; }
+        html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font:13px "Segoe UI",Arial,sans-serif; }
+        body { display:flex; flex-direction:column; overflow:hidden; }
+        .topbar { height:42px; display:flex; align-items:stretch; background:#171819; border-bottom:1px solid #080909; flex-shrink:0; }
+        .brand { display:flex; align-items:center; gap:9px; padding:0 17px; font-weight:700; color:#f0f0f0; }
+        .brand-mark { width:19px; height:19px; border:3px solid var(--orange); border-radius:50%; position:relative; display:inline-block; }
+        .brand-mark:after { content:""; position:absolute; width:7px; height:7px; background:var(--orange); border-radius:50%; top:3px; left:3px; }
+        .workspace-tab { display:flex; align-items:center; padding:0 22px; color:#b8bbc0; text-decoration:none; border-left:1px solid #111; border-right:1px solid #111; font-weight:600; }
+        .workspace-tab.active { background:#303236; color:#fff; border-top:2px solid var(--orange); }
+        .workspace-tab:hover { background:#292b2e; color:#fff; }
+        .spacer { flex:1; }
+        .top-state { align-self:center; color:var(--muted); padding:0 16px; font-size:11px; }
+        .main { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(330px,.8fr); gap:7px; padding:7px; min-height:0; flex:1; }
+        .viewport,.results-panel { min-width:0; min-height:0; background:var(--panel); border:1px solid var(--border); box-shadow:0 1px 2px #0005; display:flex; flex-direction:column; }
+        .panel-header { height:34px; flex-shrink:0; display:flex; align-items:center; padding:0 11px; background:#383a3e; border-bottom:1px solid #171819; font-weight:600; }
+        .viewport-toolbar { display:flex; align-items:center; gap:12px; height:30px; padding:0 10px; color:#a4a7ad; background:#25272a; border-bottom:1px solid #171819; font-size:11px; }
+        .viewport-area { flex:1; min-height:0; display:flex; justify-content:center; align-items:center; overflow:auto; background-color:#17191b; background-image:linear-gradient(45deg,#202225 25%,transparent 25%),linear-gradient(-45deg,#202225 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#202225 75%),linear-gradient(-45deg,transparent 75%,#202225 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; }
+        .viewport-area img,.viewport-area video { max-width:100%; max-height:100%; object-fit:contain; box-shadow:0 2px 16px #0009; }
+        .empty-viewport { color:#8d9299; text-align:center; padding:30px; }
+        .results-panel { overflow:hidden; }
+        .scene-picker { padding:11px 12px; border-bottom:1px solid #171819; background:#242629; display:grid; gap:7px; }
+        .scene-picker label { color:#c3c6ca; font-weight:600; }
+        select { width:100%; min-width:0; height:29px; padding:4px 7px; color:#e6e7e9; background:#1d1f21; border:1px solid #111213; border-radius:3px; font:inherit; }
+        .preview-heading { padding:9px 12px; background:#303236; border-bottom:1px solid #1d1e20; font-weight:600; }
+        .preview-list { flex:1; min-height:0; overflow:auto; padding:9px; display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); align-content:start; gap:8px; }
+        .preview-card { display:block; min-width:0; padding:4px; background:#1d1f21; border:1px solid #111213; border-radius:3px; color:#d8dadd; text-decoration:none; }
+        .preview-card.active { border:1px solid var(--orange); box-shadow:0 0 0 1px #e8793244; }
+        .preview-card img,.preview-card video { width:100%; aspect-ratio:16/10; object-fit:contain; display:block; background:#101112; }
+        .preview-card .filename { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:5px 2px 2px; color:#c3c6ca; font-size:10px; }
+        .empty-list { color:var(--muted); font-size:11px; padding:10px 3px; }
+        .statusbar { height:25px; display:flex; align-items:center; gap:18px; padding:0 11px; flex-shrink:0; background:#171819; border-top:1px solid #080909; color:#b8bbc0; font:11px Consolas,"Cascadia Mono",monospace; }
+        .statusbar a { color:#d8dadd; text-decoration:none; }
+        @@media (max-width:850px) { body { overflow:auto; } .main { grid-template-columns:1fr; grid-template-rows:minmax(45vh,1fr) minmax(300px,45vh); } .viewport { min-height:400px; } .results-panel { min-height:300px; } }
+        @@media (max-width:520px) { .top-state { display:none; } .workspace-tab { padding:0 12px; } .main { padding:4px; gap:5px; } }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark"></span> Blender</div>
+        <a class="workspace-tab" href="/Render">Render</a>
+        <a class="workspace-tab active" href="/RenderResults">Render Results</a>
+        <div class="spacer"></div>
+        <div class="top-state">IMAGE EDITOR · RENDER OUTPUT</div>
+    </header>
+    <main class="main">
+        <section class="viewport" aria-label="Render result viewport">
+            <div class="panel-header">Image Editor <span style="margin-left:auto;color:#a4a7ad;font-size:11px;font-weight:400">Render Result</span></div>
+            <div class="viewport-toolbar"><span>View</span><span>Image</span><span style="margin-left:auto">@Model.SelectedResult</span></div>
+            <div class="viewport-area">
+                @if (mediaUrl is null)
+                {
+                    <div class="empty-viewport">No render result selected.<br />Run a render to populate this viewport.</div>
+                }
+                else if (isVideo)
+                {
+                    <video src="@mediaUrl" controls autoplay muted playsinline></video>
+                }
+                else
+                {
+                    <img src="@mediaUrl" alt="Selected Blender render result" />
+                }
+            </div>
+        </section>
+        <aside class="results-panel" aria-label="Render results">
+            <div class="panel-header">Results <span style="margin-left:auto;color:#a4a7ad;font-size:11px;font-weight:400">Scene Output</span></div>
+            <form class="scene-picker" method="get" action="/RenderResults">
+                <label for="sceneSelect">Select the scene:</label>
+                <select id="sceneSelect" name="scene" onchange="this.form.submit()">
+                    @if (Model.Scenes.Count == 0)
+                    {
+                        <option value="">No scenes recorded</option>
+                    }
+                    else
+                    {
+                        @foreach (var scene in Model.Scenes)
+                        {
+                            <option value="@scene.Scene" selected="@(string.Equals(scene.Scene, Model.SelectedScene, StringComparison.OrdinalIgnoreCase))">@scene.Scene</option>
+                        }
+                    }
+                </select>
+            </form>
+            <div class="preview-heading">Render Results (@(currentScene?.RenderResults.Count ?? 0))</div>
+            <div class="preview-list">
+                @if (currentScene is null || currentScene.RenderResults.Count == 0)
+                {
+                    <div class="empty-list">No rendered images or videos have been recorded for this scene.</div>
+                }
+                else
+                {
+                    @foreach (var path in currentScene.RenderResults.AsEnumerable().Reverse())
+                    {
+                        var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+                        var video = ext is ".mp4" or ".webm" or ".mov" or ".m4v";
+                        var previewUrl = Url.Action("Media", "RenderResults", new { scene = Model.SelectedScene, path });
+                        var isSelected = string.Equals(path, Model.SelectedResult, StringComparison.OrdinalIgnoreCase);
+                        <a class="preview-card @(isSelected ? "active" : "")" href="@Url.Action("Index", "RenderResults", new { scene = Model.SelectedScene, result = path })" title="@path">
+                            @if (video)
+                            {
+                                <video src="@previewUrl" muted preload="metadata"></video>
+                            }
+                            else
+                            {
+                                <img src="@previewUrl" loading="lazy" alt="Render preview" />
+                            }
+                            <span class="filename">@System.IO.Path.GetFileName(path)</span>
+                        </a>
+                    }
+                }
+            </div>
+        </aside>
+    </main>
+    <footer class="statusbar"><span>RENDER RESULTS</span><span>@(currentScene?.RenderResults.Count ?? 0) FILES</span><span class="spacer"></span><a href="/Render">Back to Render</a></footer>
+</body>
+</html>

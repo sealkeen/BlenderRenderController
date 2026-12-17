@@ -1,0 +1,9 @@
+using BlenderRenderController.Models;
+
+namespace BlenderRenderController.Services;
+
+public interface IRenderRunHistoryStore
+{
+    Task<IReadOnlyList<RenderRunPreset>> GetAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RenderRunPreset>> UpsertSceneAsync(RenderRunPreset preset, CancellationToken cancellationToken = default);
+}
