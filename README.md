@@ -1,4 +1,4 @@
-# Blender Render Controller (.NET 10)
+# Blender Render Controller (.NET 8 / .NET 10)
 
 <p align="center">
     <img src="img/Welcome.png" width="75%" alt="Welcome-Image">
@@ -30,9 +30,10 @@ Normal rendering, reading/writing the user's LocalAppData settings and results, 
 
 ## Run
 
-1. Build with the .NET 10 SDK (Windows is required for GPU recovery and Windows-specific GPU diagnostics).
+1. Build with a .NET 8 or .NET 10 SDK (Windows is required for GPU recovery and Windows-specific GPU diagnostics).
 2. Edit `appsettings.json`.
-3. Run without elevation for ordinary rendering. Elevation is needed only if the optional GPU recovery implementation must disable/enable a Windows display adapter.
+3. Select the framework when running or publishing this multi-targeted project, for example `dotnet run --framework net8.0` or `dotnet run --framework net10.0`.
+4. Run without elevation for ordinary rendering. Elevation is needed only if the optional GPU recovery implementation must disable/enable a Windows display adapter.
 4. `POST /Render/start` with a JSON `RenderRequest` (the MVC page does this when its Render button is pressed).
 5. Poll `GET /Render/jobs/{id}` and `GET /Render/jobs/{id}/logs?kind=Blender` or `?kind=Runner`.
 
@@ -152,8 +153,8 @@ The dependency registrations are grouped in `Extensions/ServiceCollectionExtensi
 
 ```csharp
 builder.Services.AddBlenderRenderController(builder.Configuration);
-// After building the host, ensure this project's wwwroot files are published
-// into the host web root (or package them in a Razor Class Library).
+// The project copies its wwwroot assets to build/publish output.
+// The external host must still enable static-file middleware.
 app.UseStaticFiles();
 app.MapControllers();
 app.MapControllerRoute(
@@ -168,7 +169,7 @@ background render worker, and singleton system-load recorder. The host still nee
 
 ## Render diagnostics and result browser
 
-- The project targets **.NET 10**.
+- The project multi-targets **.NET 8 (`net8.0`) and .NET 10 (`net10.0`)**. Both target frameworks are built from the same source.
 - CPU/GPU diagnostics sample two states over a rolling five-second interval and log at `Debug` level. GPU utilization uses Windows GPU Engine PDH counters with a WMI 3D-engine fallback; dedicated VRAM usage uses GPU Adapter Memory counters with a WMI fallback. Linux uses DRM sysfs when the driver exposes `gpu_busy_percent` and `mem_info_vram_used`. Unsupported metrics are shown as `n/a` rather than a misleading `0%`. CPU falls back to process CPU utilization when system-wide counters are unavailable.
 - The diagnostics endpoint is held open only while the browser is connected and the active Blender process is alive.
 - Blender's `render | Saved: '...'` output is parsed and stored in memory and `%LOCALAPPDATA%\AspNetCoreRenderController\render-results.json`. The JSON document contains an `ArrayOfScenes` array; each scene entry has `Scene` and `RenderResults`. Repeated result paths are moved to the end of that scene's list. JSON serialization escapes Windows path separators correctly.
@@ -179,8 +180,8 @@ External host registration remains:
 
 ```csharp
 builder.Services.AddBlenderRenderController(builder.Configuration);
-// After building the host, ensure this project's wwwroot files are published
-// into the host web root (or package them in a Razor Class Library).
+// The project copies its wwwroot assets to build/publish output.
+// The external host must still enable static-file middleware.
 app.UseStaticFiles();
 app.MapControllers();
 app.MapControllerRoute(
@@ -194,10 +195,10 @@ Razor pages reference `wwwroot/css/render-site.css` and `wwwroot/js/render-site.
 
 ```bash
 npm install
-npx sass wwwroot/css/render-rindex.scss wwwroot/css/render-site.css
+npx sass wwwroot/css/render-index.scss wwwroot/css/render-site.css
 ```
 
-`AddBlenderRenderController(configuration)` registers MVC application parts and controller/background services, but an external ASP.NET Core host must also enable static files with `app.UseStaticFiles()` and publish/copy this project's `wwwroot` content. When packaging this as a Razor Class Library, place the static assets in that RCL's `wwwroot` so ASP.NET Core static web assets can serve them.
+`AddBlenderRenderController(configuration)` registers MVC application parts and controller/background services, but an external ASP.NET Core host must also enable static files with `app.UseStaticFiles()`. The project marks its `wwwroot` content for copying to both build output and publish output, including when it is referenced by another project. This ensures the CSS and JavaScript files are present for the host's static-file middleware. Prefer the external host's normal `wwwroot` as its web root; avoid hardcoding a path into this dependency's `bin` directory, especially for published deployments.
 
 User-specific settings are stored at `%LOCALAPPDATA%/AspNetCoreRenderController/application-settings.json`; the last valid Blender executable path is reused by the Render page.
 

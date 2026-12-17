@@ -1,8 +1,6 @@
 using BlenderRenderController.Controllers;
 using BlenderRenderController.Models;
 using BlenderRenderController.Services;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace BlenderRenderController.Extensions;
 
@@ -12,7 +10,8 @@ public static class ServiceCollectionExtensions
     /// Registers the Welcome, Render and Render Results MVC controllers, background
     /// worker, queues, process state, JSON stores, logging and GPU/system-load services.
     /// Static files cannot be registered in IServiceCollection: the host must call
-    /// app.UseStaticFiles() and publish/copy this assembly's wwwroot content to its web root.
+    /// app.UseStaticFiles(). The project copies wwwroot assets to build and publish
+    /// outputs so they are available to both standalone and referenced hosts.
     /// </summary>
     public static IServiceCollection AddBlenderRenderController(
         this IServiceCollection services,
@@ -22,10 +21,9 @@ public static class ServiceCollectionExtensions
             .AddApplicationPart(typeof(RenderController).Assembly);
 
         // Static assets are served by the host: call app.UseStaticFiles() after Build().
-        // The wwwroot/css/render-site.css bundle (including Blend Explorer styles),
-        // wwwroot/js/render-site.js and wwwroot/js/blend-explorer.js are content assets
-        // of this assembly; external hosts should copy/publish this wwwroot folder.
-        // For a referenced Razor Class Library, move wwwroot into that RCL and use its static web assets.
+        // The project file copies wwwroot/css/render-site.css (including Blend
+        // Explorer styles), wwwroot/js/render-site.js and wwwroot/js/blend-explorer.js
+        // into build and publish outputs, including referenced-project outputs.
 
 
         services.Configure<RenderOptions>(configuration.GetSection("BlenderRender"));
