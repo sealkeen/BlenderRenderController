@@ -11,526 +11,106 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Blender | Render</title>
-    <style>
-        :root {
-            color-scheme: dark;
-            --bg: #202124;
-            --panel: #292b2e;
-            --panel2: #34363a;
-            --border: #171819;
-            --muted: #a4a7ad;
-            --text: #e5e6e8;
-            --orange: #e87932;
-            --green: #83c98b;
-            --red: #ef7777;
-            --blue: #8db9e8;
-        }
-        * { box-sizing: border-box; }
-        html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 13px "Segoe UI", Arial, sans-serif; }
-        body { display: flex; flex-direction: column; overflow: hidden; }
-        .topbar { height: 42px; display: flex; align-items: stretch; background: #171819; border-bottom: 1px solid #080909; flex-shrink: 0; }
-        .brand { display: flex; align-items: center; gap: 9px; padding: 0 17px; font-weight: 700; letter-spacing: .2px; color: #f0f0f0; }
-        .brand-mark { width: 19px; height: 19px; border: 3px solid var(--orange); border-radius: 50%; position: relative; display: inline-block; }
-        .brand-mark:after { content: ""; position: absolute; width: 7px; height: 7px; background: var(--orange); border-radius: 50%; top: 3px; left: 3px; }
-        .workspace-tab { display: flex; align-items: center; padding: 0 22px; color: #b8bbc0; text-decoration: none; border-left: 1px solid #111; border-right: 1px solid #111; font-weight: 600; }
-        .workspace-tab.active { background: #303236; color: #fff; border-top: 2px solid var(--orange); }
-        .workspace-tab:hover { background: #292b2e; color: #fff; }
-        .topbar-spacer { flex: 1; }
-        .topbar-state { align-self: center; color: var(--muted); padding: 0 16px; font-size: 11px; }
-        .main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); gap: 7px; padding: 7px; min-height: 0; flex: 1; }
-        .editor, .properties { min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--border); box-shadow: 0 1px 2px #0005; }
-        .editor { display: flex; flex-direction: column; }
-        .editor-header, .properties-header { height: 34px; display: flex; align-items: center; padding: 0 11px; background: #383a3e; border-bottom: 1px solid #171819; font-weight: 600; }
-        .editor-header .subtle { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted); }
-        .console-toolbar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #25272a; border-bottom: 1px solid #171819; color: var(--muted); font-size: 11px; }
-        .console-dot { width: 7px; height: 7px; border-radius: 50%; background: #777; display: inline-block; }
-        .console-dot.live { background: var(--green); box-shadow: 0 0 6px #83c98b88; }
-        #console { flex: 1; min-height: 180px; overflow: auto; padding: 11px 13px; margin: 0; background: #17191b; color: #d3d6d8; font: 12px/1.55 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
-        .log-line { display: block; min-height: 1.55em; }
-        .log-runner { color: #d8c28c; }
-        .log-blender { color: #d4d7dc; }
-        .log-gpu { color: #8db9e8; }
-        .log-error { color: #ef7777; }
-        .console-input { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #202225; border-top: 1px solid #080909; color: #9da2a8; font: 12px Consolas, monospace; }
-        .prompt { color: var(--orange); font-weight: 700; }
-        .properties { display: flex; flex-direction: column; overflow: auto; }
-        .properties-header { position: sticky; top: 0; z-index: 1; }
-        .property-section { border-bottom: 1px solid #18191b; }
-        .section-title { padding: 9px 12px; background: #303236; color: #e2e3e5; font-weight: 600; border-bottom: 1px solid #1d1e20; }
-        .section-content { padding: 11px 13px 13px; display: grid; gap: 10px; }
-        .field { display: grid; grid-template-columns: minmax(118px, .82fr) minmax(0, 1.35fr); gap: 10px; align-items: center; }
-        .field label { color: #c3c6ca; }
-        input, select { width: 100%; min-width: 0; height: 28px; padding: 4px 7px; color: #e6e7e9; background: #1d1f21; border: 1px solid #111213; border-radius: 3px; outline: none; font: inherit; }
-        input:focus, select:focus { border-color: var(--orange); box-shadow: 0 0 0 1px #e8793244; }
-        input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--orange); }
-        .check-field { display: flex; align-items: center; gap: 9px; min-height: 28px; }
-        .check-field label { color: #c3c6ca; }
-        .actions { display: flex; align-items: center; gap: 10px; padding: 13px; margin-top: auto; background: #25272a; border-top: 1px solid #171819; position: sticky; bottom: 0; }
-        .action-row { display: flex; gap: 8px; }
-        .action-row button { flex: 1; }
-        .stop-button, .job-stop { border: 1px solid #8e3f3f; background: #592d2d; color: #ffe4e4; border-radius: 4px; padding: 8px 12px; font-weight: 600; cursor: pointer; }
-        .stop-button[hidden] { display: none; }
-        .running-renders { padding: 9px 11px; border-bottom: 1px solid #171819; background: #242629; }
-        .running-renders h3 { margin: 0 0 7px; font-size: 12px; color: #f0a36f; }
-        .running-job { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #3b3d40; }
-        .running-job-info { min-width: 0; flex: 1; }
-        .running-job-title { font-weight: 600; }
-        .running-job-scene { color: var(--muted); overflow-wrap: anywhere; font-size: 11px; margin-top: 2px; }
-        .job-stop { padding: 5px 8px; font-size: 11px; flex-shrink: 0; }
-        .empty-running { color: var(--muted); font-size: 11px; }
-        .render-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 132px; height: 36px; border: 1px solid #a9501d; border-radius: 4px; background: linear-gradient(#f18b46, #d96a27); color: #171819; font-weight: 700; cursor: pointer; box-shadow: inset 0 1px #ffffff30, 0 1px 2px #0008; }
-        .render-button:hover { filter: brightness(1.08); }
-        .render-button:disabled { opacity: .55; cursor: wait; }
-        .render-icon { width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 11px solid #202124; }
-        .hint { color: var(--muted); font-size: 11px; line-height: 1.4; }
-        #jobStatus { margin-left: auto; color: var(--muted); font-size: 11px; text-align: right; }
-        #jobStatus.running { color: var(--green); }
-        #jobStatus.failed { color: var(--red); }
-        .statusbar { height: 25px; display: flex; align-items: center; gap: 18px; padding: 0 11px; flex-shrink: 0; background: #171819; border-top: 1px solid #080909; color: #b8bbc0; font: 11px Consolas, "Cascadia Mono", monospace; }
-        .statusbar-label { color: #8d9299; }
-        #systemLoadStatus { margin-left: auto; color: #d8dadd; font-weight: 600; }
-        @@media (max-width: 900px) {
-            body { overflow: auto; }
-            .main { grid-template-columns: 1fr; grid-template-rows: minmax(360px, 52vh) auto; }
-            .properties { overflow: visible; }
-            #console { min-height: 250px; }
-        }
-        @@media (max-width: 520px) {
-            .field { grid-template-columns: 1fr; gap: 4px; }
-            .main { padding: 4px; gap: 5px; }
-            .topbar-state { display: none; }
-        }
-    </style>
+    <link rel="stylesheet" href="/css/render-site.css" />
 </head>
-<body>
-    <header class="topbar">
-        <div class="brand"><span class="brand-mark"></span> Blender</div>
-        <a class="workspace-tab active" href="/Render">Render</a>
-        <a class="workspace-tab" href="/RenderResults">Render Results</a>
-        <div class="topbar-spacer"></div>
-        <div class="topbar-state">RENDER CONTROL</div>
+<body class="render-page">
+    <header class="render-page__topbar">
+        <div class="render-page__brand"><span class="render-page__brand-mark"></span> Blender</div>
+        <a class="render-page__workspace-tab render-page__workspace-tab--active" href="/Render">Render</a>
+        <a class="render-page__workspace-tab" href="/RenderResults">Render Results</a>
+        <div class="render-page__topbar-spacer"></div>
+        <div class="render-page__topbar-state">RENDER CONTROL</div>
     </header>
 
-    <main class="main">
-        <section class="editor" aria-label="Blender Python console">
-            <div class="editor-header">Python Console <span class="subtle">Live render output</span></div>
-            <div class="console-toolbar"><span id="consoleDot" class="console-dot"></span><span id="consoleMode">Idle</span><span style="margin-left:auto">Runner · Blender · GPU</span></div>
-            <pre id="console" aria-live="polite"><span class="log-line log-runner">Blender Render Controller</span><span class="log-line">Ready. Configure the render properties, then press Render.</span><span class="log-line">The console displays runner, Blender and GPU recovery messages.</span></pre>
-            <div class="console-input"><span class="prompt">&gt;&gt;&gt;</span><span>Render jobs are submitted from the Properties panel.</span></div>
+    <main class="render-page__main">
+        <section class="render-page__editor" aria-label="Blender Python console">
+            <div class="render-page__editor-header">Python Console <span class="render-page__subtle">Live render output</span></div>
+            <div class="render-page__console-toolbar"><span id="consoleDot" class="render-page__console-dot"></span><span id="consoleMode">Idle</span><span class="render-page__push-right">Runner · Blender · GPU</span></div>
+            <pre id="console" aria-live="polite"><span class="render-page__log-line render-page__log-runner">Blender Render Controller</span><span class="render-page__log-line">Ready. Configure the render properties, then press Render.</span><span class="render-page__log-line">The console displays runner, Blender and GPU recovery messages.</span></pre>
+            <div class="render-page__console-input"><span class="render-page__prompt">&gt;&gt;&gt;</span><span>Render jobs are submitted from the Properties panel.</span></div>
         </section>
 
-        <aside class="properties" aria-label="Render properties">
-            <div class="properties-header">Properties <span style="margin-left:auto;color:#a4a7ad;font-size:11px;font-weight:400">Scene Output</span></div>
-            <section class="running-renders">
-                <h3>List of Running Renders <span id="runningCount" style="color:#a4a7ad;font-weight:400">(0)</span></h3>
-                <div id="runningRenders" class="empty-running">No queued or running renders.</div>
+        <aside class="render-page__properties" aria-label="Render properties">
+            <div class="render-page__properties-header">Properties <span class="render-page__muted-right">Scene Output</span></div>
+            <section class="render-page__running-renders">
+                <h3>List of Running Renders <span id="runningCount" class="render-page__muted">(0)</span></h3>
+                <div id="runningRenders" class="render-page__empty-running">No queued or running renders.</div>
             </section>
             <form id="renderForm">
-                <section class="property-section">
-                    <div class="section-title">Render</div>
-                    <div class="section-content">
-                        <div class="field"><label for="BlenderExe">Blender Executable</label><input id="BlenderExe" list="blenderExecutableHistory" value="@Model.Options.BlenderExe" autocomplete="off" required /></div>
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Render</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field"><label for="BlenderExe">Blender Executable</label><input id="BlenderExe" list="blenderExecutableHistory" value="@Model.Options.BlenderExe" autocomplete="off" required /></div>
                         <datalist id="blenderExecutableHistory">
                             @foreach (var path in Model.RunHistory.Select(x => x.BlenderExecutable).Distinct(StringComparer.OrdinalIgnoreCase)) { <option value="@path"></option> }
                         </datalist>
-                        <div class="field"><label for="ScenePath">Scene</label><input id="ScenePath" list="sceneHistory" value="@Model.Options.ScenePath" autocomplete="off" required /></div>
+                        <div class="render-page__field"><label for="ScenePath">Scene</label><input id="ScenePath" list="sceneHistory" value="@Model.Options.ScenePath" autocomplete="off" required /></div>
                         <datalist id="sceneHistory">
                             @foreach (var path in Model.RunHistory.Select(x => x.Scene).Distinct(StringComparer.OrdinalIgnoreCase)) { <option value="@path"></option> }
                         </datalist>
-                        <div class="field"><label for="RenderEngine">Render Engine</label><select id="RenderEngine">
+                        <div class="render-page__field"><label for="RenderEngine">Render Engine</label><select id="RenderEngine">
                             <option value="BLENDER_EEVEE" selected="@(Model.Options.RenderEngine == "BLENDER_EEVEE")">EEVEE (Legacy)</option>
                             <option value="BLENDER_EEVEE_NEXT" selected="@(Model.Options.RenderEngine == "BLENDER_EEVEE_NEXT")">EEVEE</option>
                             <option value="CYCLES" selected="@(Model.Options.RenderEngine == "CYCLES")">Cycles</option>
                         </select></div>
-                        <div class="field"><label for="GpuBackend">GPU Backend</label><select id="GpuBackend">
+                        <div class="render-page__field"><label for="GpuBackend">GPU Backend</label><select id="GpuBackend">
                             <option value="vulkan" selected="@(Model.Options.GpuBackend == "vulkan")">Vulkan</option>
                             <option value="opengl" selected="@(Model.Options.GpuBackend == "opengl")">OpenGL</option>
                         </select></div>
                     </div>
                 </section>
 
-                <section class="property-section">
-                    <div class="section-title">Output</div>
-                    <div class="section-content">
-                        <div class="field"><label for="OutputPattern">Output Pattern</label><input id="OutputPattern" list="outputPatternHistory" value="@Model.Options.OutputPattern" autocomplete="off" required /></div>
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Output</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field"><label for="OutputPattern">Output Pattern</label><input id="OutputPattern" list="outputPatternHistory" value="@Model.Options.OutputPattern" autocomplete="off" required /></div>
                         <datalist id="outputPatternHistory">
                             @foreach (var path in Model.RunHistory.Select(x => x.OutputPattern).Distinct(StringComparer.OrdinalIgnoreCase)) { <option value="@path"></option> }
                         </datalist>
-                        <div class="field"><label for="OutputExtension">Extension</label><input id="OutputExtension" value="@Model.Options.OutputExtension" /></div>
-                        <div class="field"><label for="ImageFormat">File Format</label><select id="ImageFormat">
+                        <div class="render-page__field"><label for="OutputExtension">Extension</label><input id="OutputExtension" value="@Model.Options.OutputExtension" /></div>
+                        <div class="render-page__field"><label for="ImageFormat">File Format</label><select id="ImageFormat">
                             <option value="PNG" selected="@(Model.Options.ImageFormat == "PNG")">PNG</option>
                             <option value="JPEG" selected="@(Model.Options.ImageFormat == "JPEG")">JPEG</option>
                             <option value="OPEN_EXR" selected="@(Model.Options.ImageFormat == "OPEN_EXR")">OpenEXR</option>
                             <option value="TIFF" selected="@(Model.Options.ImageFormat == "TIFF")">TIFF</option>
                         </select></div>
-                        <div class="field"><label for="FramePadding">Frame Padding</label><input id="FramePadding" type="number" min="1" max="8" value="@Model.Options.FramePadding" /></div>
+                        <div class="render-page__field"><label for="FramePadding">Frame Padding</label><input id="FramePadding" type="number" min="1" max="8" value="@Model.Options.FramePadding" /></div>
                     </div>
                 </section>
 
-                <section class="property-section">
-                    <div class="section-title">Frame Range</div>
-                    <div class="section-content">
-                        <div class="field"><label for="FrameStart">Start Frame</label><input id="FrameStart" type="number" min="0" list="startFrameHistory" value="@Model.Options.FrameStart" /><datalist id="startFrameHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.StartFrames.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
-                        <div class="field"><label for="FrameEnd">End Frame</label><input id="FrameEnd" type="number" min="0" list="endFrameHistory" value="@Model.Options.FrameEnd" /><datalist id="endFrameHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.EndFrames.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
-                        <div class="field"><label for="MaxSamples">Maximum Samples</label><input id="MaxSamples" type="number" min="1" list="samplesHistory" value="@Model.Options.MaxSamples" /><datalist id="samplesHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.Samples.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
-                        <div class="field"><label for="ChunkSize">Chunk Size</label><input id="ChunkSize" type="number" min="1" value="@Model.Options.ChunkSize" /></div>
-                        <div class="check-field"><input id="Overwrite" type="checkbox" checked="@(Model.Options.Overwrite)" /><label for="Overwrite">Overwrite existing frames</label></div>
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Frame Range</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field"><label for="FrameStart">Start Frame</label><input id="FrameStart" type="number" min="0" list="startFrameHistory" value="@Model.Options.FrameStart" /><datalist id="startFrameHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.StartFrames.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
+                        <div class="render-page__field"><label for="FrameEnd">End Frame</label><input id="FrameEnd" type="number" min="0" list="endFrameHistory" value="@Model.Options.FrameEnd" /><datalist id="endFrameHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.EndFrames.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
+                        <div class="render-page__field"><label for="MaxSamples">Maximum Samples</label><input id="MaxSamples" type="number" min="1" list="samplesHistory" value="@Model.Options.MaxSamples" /><datalist id="samplesHistory">@if (currentSceneHistory is not null) { foreach (var n in currentSceneHistory.Samples.AsEnumerable().Reverse()) { <option value="@n"></option> } }</datalist></div>
+                        <div class="render-page__field"><label for="ChunkSize">Chunk Size</label><input id="ChunkSize" type="number" min="1" value="@Model.Options.ChunkSize" /></div>
+                        <div class="render-page__check-field"><input id="Overwrite" type="checkbox" checked="@(Model.Options.Overwrite)" /><label for="Overwrite">Overwrite existing frames</label></div>
                     </div>
                 </section>
 
-                <section class="property-section">
-                    <div class="section-title">Retry & Recovery</div>
-                    <div class="section-content">
-                        <div class="field"><label for="MaxRetries">Max Retries</label><input id="MaxRetries" type="number" min="1" max="20" value="@Model.Options.MaxRetries" /></div>
-                        <div class="field"><label for="RetryDelaySeconds">Retry Delay (sec)</label><input id="RetryDelaySeconds" type="number" min="0" value="@Model.Options.RetryDelaySeconds" /></div>
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Retry & Recovery</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field"><label for="MaxRetries">Max Retries</label><input id="MaxRetries" type="number" min="1" max="20" value="@Model.Options.MaxRetries" /></div>
+                        <div class="render-page__field"><label for="RetryDelaySeconds">Retry Delay (sec)</label><input id="RetryDelaySeconds" type="number" min="0" value="@Model.Options.RetryDelaySeconds" /></div>
                     </div>
                 </section>
             </form>
-            <div class="actions">
-                <div class="action-row">
-                    <button class="render-button" id="renderButton" type="submit" form="renderForm"><span class="render-icon"></span> Render</button>
-                    <button class="stop-button" id="stopButton" type="button" hidden>Stop</button>
+            <div class="render-page__actions">
+                <div class="render-page__action-row">
+                    <button class="render-page__render-button" id="renderButton" type="submit" form="renderForm"><span class="render-page__render-icon"></span> Render</button>
+                    <button class="render-page__stop-button" id="stopButton" type="button" hidden>Stop</button>
                 </div>
                 <div id="jobStatus">No active job</div>
             </div>
         </aside>
     </main>
-    <footer class="statusbar" aria-live="polite">
-        <span class="statusbar-label">SYSTEM LOADS</span>
+    <footer class="render-page__statusbar" aria-live="polite">
+        <span class="render-page__statusbar-label">SYSTEM LOADS</span>
         <span id="systemLoadStatus">CPU: --%, GPU: n/a, VRAM: n/a</span>
     </footer>
 
-    <script>
-        (() => {
-            const form = document.getElementById('renderForm');
-            const renderButton = document.getElementById('renderButton');
-            const stopButton = document.getElementById('stopButton');
-            const runningRenders = document.getElementById('runningRenders');
-            const runningCount = document.getElementById('runningCount');
-            const consoleElement = document.getElementById('console');
-            const consoleDot = document.getElementById('consoleDot');
-            const consoleMode = document.getElementById('consoleMode');
-            const jobStatus = document.getElementById('jobStatus');
-            const systemLoadStatus = document.getElementById('systemLoadStatus');
-            let activeJobId = null;
-            let pollHandle = null;
-            let lastLogKey = null;
-            let jobFinished = false;
-            let loadMonitorController = null;
-            let loadMonitorTask = null;
-            let refreshConfirmationMounted = false;
-            let pageLeaving = false;
-
-            const refreshConfirmation = event => {
-                if (!activeJobId || jobFinished) return;
-                event.preventDefault();
-                event.returnValue = 'A Blender render is still active.';
-                return event.returnValue;
-            };
-            const mountRefreshConfirmation = () => {
-                if (refreshConfirmationMounted) return;
-                window.addEventListener('beforeunload', refreshConfirmation);
-                refreshConfirmationMounted = true;
-            };
-            const unmountRefreshConfirmation = () => {
-                if (!refreshConfirmationMounted) return;
-                window.removeEventListener('beforeunload', refreshConfirmation);
-                refreshConfirmationMounted = false;
-            };
-            const stopSystemLoadMonitoring = () => {
-                if (loadMonitorController) loadMonitorController.abort();
-                loadMonitorController = null;
-                loadMonitorTask = null;
-            };
-            const startSystemLoadMonitoring = jobId => {
-                if (loadMonitorTask || !jobId) return;
-                loadMonitorTask = (async () => {
-                    while (!pageLeaving && activeJobId === jobId && !jobFinished) {
-                        const controller = new AbortController();
-                        loadMonitorController = controller;
-                        try {
-                            // This request remains open only while the browser is connected
-                            // and Blender's current process is alive.
-                            await fetch(`/Render/jobs/${jobId}/system-loads/record`, {
-                                method: 'POST', cache: 'no-store', signal: controller.signal
-                            });
-                        } catch (error) {
-                            if (error.name === 'AbortError') break;
-                        } finally {
-                            if (loadMonitorController === controller) loadMonitorController = null;
-                        }
-                        if (activeJobId === jobId && !jobFinished)
-                            await new Promise(resolve => window.setTimeout(resolve, 1000));
-                    }
-                })().finally(() => { loadMonitorTask = null; });
-            };
-            const updateSystemLoadStatus = snapshot => {
-                const cpuRaw = snapshot?.cpuLoad5LastSecsAvg ?? snapshot?.CpuLoad5LastSecsAvg;
-                const gpuRaw = snapshot?.gpuLoad5LastSecsAvg ?? snapshot?.GpuLoad5LastSecsAvg;
-                const vramRaw = snapshot?.vramUsedMb ?? snapshot?.VramUsedMb;
-                const cpu = Number(cpuRaw);
-                const gpu = gpuRaw == null ? null : Number(gpuRaw);
-                const vram = vramRaw == null ? null : Number(vramRaw);
-                const cpuText = Number.isFinite(cpu) ? `${cpu.toFixed(1)}%` : 'n/a';
-                const gpuText = gpu !== null && Number.isFinite(gpu) ? `${gpu.toFixed(1)}%` : 'n/a';
-                const vramText = vram !== null && Number.isFinite(vram) ? `${vram.toFixed(0)} MB` : 'n/a';
-                systemLoadStatus.textContent = `CPU: ${cpuText}, GPU: ${gpuText}, VRAM: ${vramText}`;
-            };
-            window.addEventListener('pagehide', () => { pageLeaving = true; stopSystemLoadMonitoring(); });
-
-            const value = id => document.getElementById(id).value;
-            const number = id => Number.parseInt(value(id), 10);
-            const enumKind = kind => {
-                if (kind === 0 || kind === 'Runner') return 'runner';
-                if (kind === 1 || kind === 'Blender') return 'blender';
-                if (kind === 2 || kind === 'Gpu' || kind === 'GPU') return 'gpu';
-                return 'blender';
-            };
-            const appendLine = (message, kind, timestamp) => {
-                const line = document.createElement('span');
-                const category = enumKind(kind);
-                line.className = `log-line log-${category}` + (/\[(ERROR|FAIL|FATAL|CRASH)\]/i.test(message) ? ' log-error' : '');
-                const time = timestamp ? new Date(timestamp).toLocaleTimeString() + ' ' : '';
-                line.textContent = time + message;
-                consoleElement.appendChild(line);
-                while (consoleElement.childElementCount > 8000)
-                    consoleElement.firstElementChild?.remove();
-            };
-            const resetConsole = () => {
-                consoleElement.replaceChildren();
-                lastLogKey = null;
-            };
-            const setRunning = running => {
-                renderButton.disabled = running;
-                if (!running) stopButton.hidden = true;
-                consoleDot.classList.toggle('live', running);
-                consoleMode.textContent = running ? 'Rendering' : 'Idle';
-            };
-            const stopPolling = () => {
-                if (pollHandle !== null) window.clearInterval(pollHandle);
-                pollHandle = null;
-            };
-
-            // Refresh the three editable path menus from the JSON history returned
-            // by the server after a render request has been accepted.
-            const refreshHistoryMenus = history => {
-                if (!Array.isArray(history)) return;
-                const menus = [
-                    ['blenderExecutableHistory', 'blenderExecutable', 'BlenderExecutable'],
-                    ['sceneHistory', 'scene', 'Scene'],
-                    ['outputPatternHistory', 'outputPattern', 'OutputPattern']
-                ];
-                for (const [menuId, camelName, pascalName] of menus) {
-                    const menu = document.getElementById(menuId);
-                    menu.replaceChildren();
-                    for (const preset of history) {
-                        const option = document.createElement('option');
-                        option.value = preset[camelName] ?? preset[pascalName] ?? '';
-                        if (option.value) menu.appendChild(option);
-                    }
-                }
-            };
-
-            const refreshSceneChoiceMenus = history => {
-                if (!Array.isArray(history)) return;
-                const scenePath = value('ScenePath');
-                const current = history.find(x => (x.scene ?? x.Scene ?? '').toLowerCase() === scenePath.toLowerCase());
-                if (!current) return;
-                const menus = [
-                    ['startFrameHistory', current.startFrames ?? current.StartFrames],
-                    ['endFrameHistory', current.endFrames ?? current.EndFrames],
-                    ['samplesHistory', current.samples ?? current.Samples]
-                ];
-                for (const [id, values] of menus) {
-                    const menu = document.getElementById(id);
-                    menu.replaceChildren();
-                    for (const n of [...(values ?? [])].reverse()) {
-                        const option = document.createElement('option');
-                        option.value = n;
-                        menu.appendChild(option);
-                    }
-                }
-            };
-
-            async function pollJob() {
-                if (!activeJobId) return false;
-                try {
-                    const [logsResponse, jobResponse, loadsResponse] = await Promise.all([
-                        fetch(`/Render/jobs/${activeJobId}/logs?take=8000`, { cache: 'no-store' }),
-                        fetch(`/Render/jobs/${activeJobId}`, { cache: 'no-store' }),
-                        fetch(`/Render/jobs/${activeJobId}/system-loads`, { cache: 'no-store' })
-                    ]);
-                    if (!logsResponse.ok || !jobResponse.ok) throw new Error('Unable to read render job status/logs.');
-                    const logs = await logsResponse.json();
-                    const job = await jobResponse.json();
-                    if (loadsResponse.ok) updateSystemLoadStatus(await loadsResponse.json());
-                    if (Array.isArray(logs) && logs.length) {
-                        const keyOf = entry => `${entry.timestamp ?? entry.Timestamp}|${entry.message ?? entry.Message ?? ''}`;
-                        const previousIndex = lastLogKey === null ? -1 : logs.findIndex(entry => keyOf(entry) === lastLogKey);
-                        if (lastLogKey !== null && previousIndex < 0) resetConsole();
-                        const startIndex = lastLogKey === null || previousIndex < 0 ? 0 : previousIndex + 1;
-                        for (const entry of logs.slice(startIndex)) appendLine(entry.message ?? entry.Message ?? '', entry.kind ?? entry.Kind, entry.timestamp ?? entry.Timestamp);
-                        lastLogKey = keyOf(logs[logs.length - 1]);
-                    }
-                    const status = job.status;
-                    const statusText = ({0:'Queued',1:'Running',2:'Completed',3:'Failed',4:'Cancelled'})[status] ?? String(status);
-                    jobStatus.textContent = `${statusText} · ${job.currentChunk ?? 0}/${job.totalChunks ?? 0} chunks`;
-                    jobStatus.className = status === 1 || status === 0 ? 'running' : (status === 3 ? 'failed' : '');
-                    if ([2,3,4,'Completed','Failed','Cancelled'].includes(status)) {
-                        stopPolling();
-                        stopSystemLoadMonitoring();
-                        unmountRefreshConfirmation();
-                        setRunning(false);
-                        consoleMode.textContent = statusText;
-                        appendLine(`[JOB] ${statusText}${job.error ? ': ' + job.error : '.'}`, status === 3 ? 'Runner' : 'Blender', new Date().toISOString());
-                        jobFinished = true;
-                        systemLoadStatus.textContent = 'CPU: --%, GPU: n/a, VRAM: n/a';
-                        return false;
-                    }
-                    return true;
-                } catch (error) {
-                    appendLine(`[UI] ${error.message}`, 'Runner', new Date().toISOString());
-                    return true;
-                }
-            }
-
-            async function refreshRunningRenders() {
-                try {
-                    const response = await fetch('/Render/running', { cache: 'no-store' });
-                    if (!response.ok) return;
-                    const jobs = await response.json();
-                    if (!activeJobId && jobs.length) {
-                        const candidate = jobs.find(x => x.status === 1 || x.status === 0 || x.status === 'Running' || x.status === 'Queued');
-                        if (candidate) {
-                            activeJobId = candidate.id;
-                            jobFinished = false;
-                            setRunning(true);
-                            stopButton.hidden = false;
-                            mountRefreshConfirmation();
-                            startSystemLoadMonitoring(activeJobId);
-                            const stillRunning = await pollJob();
-                            if (stillRunning && !jobFinished && pollHandle === null)
-                                pollHandle = window.setInterval(pollJob, 1000);
-                        }
-                    }
-                    runningCount.textContent = `(${jobs.length})`;
-                    runningRenders.replaceChildren();
-                    if (!jobs.length) {
-                        runningRenders.className = 'empty-running';
-                        runningRenders.textContent = 'No queued or running renders.';
-                        return;
-                    }
-                    runningRenders.className = '';
-                    for (const job of jobs) {
-                        const item = document.createElement('div');
-                        item.className = 'running-job';
-                        const info = document.createElement('div');
-                        info.className = 'running-job-info';
-                        const title = document.createElement('div');
-                        title.className = 'running-job-title';
-                        const status = ({0:'Queued',1:'Running'})[job.status] ?? 'Active';
-                        title.textContent = `${status} · ${String(job.id).slice(0, 8)} · frames ${job.parameters?.frameStart ?? '?'}–${job.parameters?.frameEnd ?? '?'}`;
-                        const scene = document.createElement('div');
-                        scene.className = 'running-job-scene';
-                        scene.textContent = job.parameters?.scenePath ?? '';
-                        info.append(title, scene);
-                        const stop = document.createElement('button');
-                        stop.type = 'button';
-                        stop.className = 'job-stop';
-                        stop.textContent = 'Stop';
-                        stop.dataset.jobId = job.id;
-                        item.append(info, stop);
-                        runningRenders.appendChild(item);
-                    }
-                } catch { /* A temporary polling failure must not affect a render. */ }
-            }
-
-            async function stopJob(jobId) {
-                if (!jobId) return;
-                try {
-                    const response = await fetch(`/Render/jobs/${jobId}/stop`, { method: 'POST' });
-                    const result = await response.json().catch(() => ({}));
-                    if (!response.ok) throw new Error(result.message || 'Unable to stop render.');
-                    appendLine(`[UI] Stop requested for ${jobId}.`, 'Runner', new Date().toISOString());
-                    await refreshRunningRenders();
-                } catch (error) {
-                    appendLine(`[STOP] ${error.message}`, 'Runner', new Date().toISOString());
-                }
-            }
-
-            stopButton.addEventListener('click', () => stopJob(activeJobId));
-            runningRenders.addEventListener('click', event => {
-                const button = event.target.closest('button[data-job-id]');
-                if (button) stopJob(button.dataset.jobId);
-            });
-            refreshRunningRenders();
-            window.setInterval(refreshRunningRenders, 2000);
-
-            form.addEventListener('submit', async event => {
-                event.preventDefault();
-                if (!form.reportValidity()) return;
-                const frameStart = number('FrameStart');
-                const frameEnd = number('FrameEnd');
-                if (frameEnd < frameStart) {
-                    alert('End Frame must be greater than or equal to Start Frame.');
-                    return;
-                }
-                stopPolling();
-                resetConsole();
-                activeJobId = null;
-                jobFinished = false;
-                setRunning(true);
-                jobStatus.textContent = 'Submitting render…';
-                jobStatus.className = 'running';
-                appendLine('[UI] Submitting render request…', 'Runner', new Date().toISOString());
-
-                const request = {
-                    blenderExe: value('BlenderExe'),
-                    scenePath: value('ScenePath'),
-                    outputPattern: value('OutputPattern'),
-                    outputExtension: value('OutputExtension'),
-                    framePadding: number('FramePadding'),
-                    frameStart,
-                    frameEnd,
-                    chunkSize: number('ChunkSize'),
-                    maxSamples: number('MaxSamples'),
-                    renderEngine: value('RenderEngine'),
-                    imageFormat: value('ImageFormat'),
-                    maxRetries: number('MaxRetries'),
-                    retryDelaySeconds: number('RetryDelaySeconds'),
-                    gpuBackend: value('GpuBackend'),
-                    overwrite: document.getElementById('Overwrite').checked
-                };
-
-                try {
-                    const response = await fetch('/Render/start', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(request)
-                    });
-                    const result = await response.json();
-                    if (!response.ok) throw new Error(result.title || result.message || JSON.stringify(result));
-                    activeJobId = result.id ?? result.Id;
-                    if (!activeJobId) throw new Error('Render was accepted, but no job ID was returned.');
-                    refreshHistoryMenus(result.runHistory ?? result.RunHistory);
-                    refreshSceneChoiceMenus(result.runHistory ?? result.RunHistory);
-                    stopButton.hidden = false;
-                    mountRefreshConfirmation();
-                    startSystemLoadMonitoring(activeJobId);
-                    refreshRunningRenders();
-                    appendLine(`[JOB] Accepted: ${activeJobId}`, 'Runner', new Date().toISOString());
-                    const stillRunning = await pollJob();
-                    if (stillRunning && !jobFinished) pollHandle = window.setInterval(pollJob, 1000);
-                } catch (error) {
-                    appendLine(`[ERROR] ${error.message}`, 'Runner', new Date().toISOString());
-                    jobStatus.textContent = 'Submission failed';
-                    jobStatus.className = 'failed';
-                    stopSystemLoadMonitoring();
-                    unmountRefreshConfirmation();
-                    setRunning(false);
-                }
-            });
-        })();
-    </script>
+    <script src="/js/render-site.js"></script>
 </body>
 </html>

@@ -15,12 +15,13 @@ public sealed class RenderController : Controller
     private readonly IRenderRunHistoryStore _runHistory;
     private readonly RenderOptions _defaults;
     private readonly ISystemLoadsRecordingService _systemLoads;
+    private readonly IApplicationSettingsStore _applicationSettings;
 
     public RenderController(IRenderJobQueue queue, IRenderJobState state,
-        IRenderLogStore logs, IRenderRunHistoryStore runHistory, ISystemLoadsRecordingService systemLoads, IOptions<RenderOptions> options)
+        IRenderLogStore logs, IRenderRunHistoryStore runHistory, ISystemLoadsRecordingService systemLoads, IApplicationSettingsStore applicationSettings, IOptions<RenderOptions> options)
     {
         _queue = queue; _state = state; _logs = logs;
-        _runHistory = runHistory; _systemLoads = systemLoads; _defaults = options.Value;
+        _runHistory = runHistory; _systemLoads = systemLoads; _applicationSettings = applicationSettings; _defaults = options.Value;
     }
 
     [HttpGet("")]
@@ -28,6 +29,9 @@ public sealed class RenderController : Controller
     {
         var history = await _runHistory.GetAsync(ct);
         var options = _defaults.Copy();
+        var applicationSettings = await _applicationSettings.GetAsync(ct);
+        if (!string.IsNullOrWhiteSpace(applicationSettings.LastBlenderExePath) && System.IO.File.Exists(applicationSettings.LastBlenderExePath))
+            options.BlenderExe = applicationSettings.LastBlenderExePath;
 
         // The newest remembered render becomes the initial selection. If no history
         // exists yet, the three menus are seeded from appsettings.json.
@@ -38,7 +42,8 @@ public sealed class RenderController : Controller
             OutputPattern = options.OutputPattern
         };
 
-        options.BlenderExe = initial.BlenderExecutable;
+        if (string.IsNullOrWhiteSpace(applicationSettings.LastBlenderExePath) || !System.IO.File.Exists(applicationSettings.LastBlenderExePath))
+            options.BlenderExe = initial.BlenderExecutable;
         options.ScenePath = initial.Scene;
         options.OutputPattern = initial.OutputPattern;
         var savedStartFrame = initial.StartFrames.LastOrDefault();
@@ -64,7 +69,6 @@ public sealed class RenderController : Controller
     public async Task<IActionResult> Start([FromBody] RenderRequest request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
-
         var p = _defaults.Copy();
         p.BlenderExe = request.BlenderExe;
         p.ScenePath = request.ScenePath;

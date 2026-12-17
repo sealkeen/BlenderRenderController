@@ -12,14 +12,15 @@ public sealed class RenderWorker : BackgroundService
     private readonly IRenderJobState _state;
     private readonly RenderOptions _defaults;
     private readonly ILogger<RenderWorker> _logger;
+    private readonly IApplicationSettingsStore _applicationSettings;
 
     public RenderWorker(IRenderJobQueue queue, IRenderLogStore logs,
         BlenderProcessRunner runner, IGpuRecoveryService gpu,
-        IRenderJobState state, IOptions<RenderOptions> options,
-        ILogger<RenderWorker> logger)
+        IRenderJobState state, IApplicationSettingsStore applicationSettings,
+        IOptions<RenderOptions> options, ILogger<RenderWorker> logger)
     {
         _queue = queue; _logs = logs; _runner = runner; _gpu = gpu;
-        _state = state; _defaults = options.Value; _logger = logger;
+        _state = state; _applicationSettings = applicationSettings; _defaults = options.Value; _logger = logger;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -149,6 +150,18 @@ public sealed class RenderWorker : BackgroundService
 
             job.Status = RenderJobStatus.Completed;
             _logs.Add(job.Id, RenderLogKind.Runner, "[SUMMARY] All chunks completed successfully.");
+            if (File.Exists(p.BlenderExe))
+            {
+                try
+                {
+                    await _applicationSettings.SaveLastBlenderExePathAsync(p.BlenderExe, CancellationToken.None);
+                    _logs.Add(job.Id, RenderLogKind.Runner, "[SETTINGS] Last Blender executable path updated.");
+                }
+                catch (Exception settingsError)
+                {
+                    _logger.LogWarning(settingsError, "Render job {JobId} completed, but the last Blender executable path could not be saved.", job.Id);
+                }
+            }
         }
         catch (OperationCanceledException)
         {

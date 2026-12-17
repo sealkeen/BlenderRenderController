@@ -15,22 +15,28 @@ public sealed class JsonRenderResultsStore : IRenderResultsStore
     private readonly Dictionary<string, RenderSceneResults> _scenes = new(PathComparer);
     private bool _loaded;
 
-    public async Task AddAsync(string scenePath, string resultPath, CancellationToken cancellationToken = default)
+    public Task AddAsync(string scenePath, string resultPath, CancellationToken cancellationToken = default)
+        => AddManyAsync(scenePath, [resultPath], cancellationToken);
+
+    public async Task AddManyAsync(string scenePath, IEnumerable<string> resultPaths, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(scenePath) || string.IsNullOrWhiteSpace(resultPath)) return;
+        if (string.IsNullOrWhiteSpace(scenePath) || resultPaths is null) return;
+        var paths = resultPaths.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => Path.GetFullPath(x)).ToArray();
         await _gate.WaitAsync(cancellationToken);
         try
         {
             await EnsureLoadedAsync(cancellationToken);
             var sceneKey = ToSceneKey(scenePath);
-            var fullResultPath = Path.GetFullPath(resultPath);
             if (!_scenes.TryGetValue(sceneKey, out var scene))
             {
                 scene = new RenderSceneResults { Scene = sceneKey };
                 _scenes.Add(sceneKey, scene);
             }
-            scene.RenderResults.RemoveAll(x => PathComparer.Equals(Path.GetFullPath(x), fullResultPath));
-            scene.RenderResults.Add(fullResultPath);
+            foreach (var fullResultPath in paths)
+            {
+                scene.RenderResults.RemoveAll(x => PathComparer.Equals(Path.GetFullPath(x), fullResultPath));
+                scene.RenderResults.Add(fullResultPath);
+            }
             await PersistAsync(cancellationToken);
         }
         finally { _gate.Release(); }

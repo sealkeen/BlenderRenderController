@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "build:css": "npx sass wwwroot/css/render-index.scss wwwroot/css/render-site.css"
+  },
+  "devDependencies": {
+    "sass": "^1.83.0"
+  }
+}

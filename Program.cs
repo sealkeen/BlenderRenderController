@@ -22,8 +22,13 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.MapControllers();
+app.MapGet("/", context =>
+{
+    context.Response.Redirect("/Welcome");
+    return Task.CompletedTask;
+});
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Render}/{action=Index}/{id?}");
+    pattern: "{controller=Welcome}/{action=Index}/{id?}");
 
 app.Run();

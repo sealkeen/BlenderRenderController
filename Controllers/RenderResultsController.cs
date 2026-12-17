@@ -11,19 +11,38 @@ public sealed class RenderResultsController : Controller
     public RenderResultsController(IRenderResultsStore results) => _results = results;
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] string? scene, [FromQuery] string? result, CancellationToken ct)
+    public async Task<IActionResult> Index([FromQuery] string? scene, [FromQuery] string? result, [FromQuery] int? page = null, [FromQuery] int pageSize = 25, CancellationToken ct = default)
     {
         var scenes = await _results.GetAllAsync(ct);
         var selectedScene = scenes.FirstOrDefault(x => string.Equals(x.Scene, scene, StringComparison.OrdinalIgnoreCase))
             ?? scenes.FirstOrDefault();
-        var selectedResult = selectedScene?.RenderResults.FirstOrDefault(x =>
-            string.Equals(x, result, StringComparison.OrdinalIgnoreCase))
-            ?? selectedScene?.RenderResults.LastOrDefault();
+        var orderedResults = selectedScene?.RenderResults.AsEnumerable().Reverse().ToArray() ?? [];
+        var totalResults = orderedResults.Length;
+        var allowedPageSizes = new[] { 10, 25, 50, 100 };
+        if (!allowedPageSizes.Contains(pageSize)) pageSize = 25;
+
+        var selectedResult = orderedResults.FirstOrDefault(x => string.Equals(x, result, StringComparison.OrdinalIgnoreCase));
+        if (selectedResult is null && totalResults > 0) selectedResult = orderedResults[0];
+
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalResults / (double)pageSize));
+        if (!page.HasValue && !string.IsNullOrWhiteSpace(result))
+        {
+            var selectedIndex = Array.FindIndex(orderedResults, x => string.Equals(x, selectedResult, StringComparison.OrdinalIgnoreCase));
+            if (selectedIndex >= 0) page = selectedIndex / pageSize + 1;
+        }
+        var currentPage = Math.Clamp(page ?? 1, 1, totalPages);
+        var pagedResults = orderedResults.Skip((currentPage - 1) * pageSize).Take(pageSize).ToArray();
+
         return View("~/Views/Render/RenderResults.cshtml", new RenderResultsPageViewModel
         {
             Scenes = scenes,
             SelectedScene = selectedScene?.Scene,
-            SelectedResult = selectedResult
+            SelectedResult = selectedResult,
+            PagedResults = pagedResults,
+            Page = currentPage,
+            PageSize = pageSize,
+            TotalPages = totalPages,
+            TotalResults = totalResults
         });
     }
 

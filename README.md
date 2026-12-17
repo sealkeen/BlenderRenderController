@@ -1,6 +1,12 @@
-# BlenderRenderController (.NET 10 / Windows + diagnostics fallbacks)
+# Blender Render Controller (.NET 10)
 
-A starter ASP.NET Core MVC render coordinator based on the supplied Python chunk renderer.
+<img src="img/Welcome.png" width="320" alt="Image description">
+
+A user-friendly web-interface implementation of key Blender workspace patterns, rewritten in HTML, CSS/SCSS and JavaScript, backed by an ASP.NET Core MVC background-rendering component. It provides a Blender-inspired Welcome screen, render configuration and monitoring, GPU/system diagnostics, and a render-results browser. The UI is intentionally browser-based; Blender itself runs as a background process.
+
+## Administrative privileges and GPU recovery
+
+Normal rendering, reading/writing the user's LocalAppData settings and results, and launching `blender.exe` do not inherently require Administrator privileges. Administrative privileges are only needed by the optional Windows display-adapter recovery path when it disables and re-enables a display device after a suspected driver failure. That operation uses Windows Configuration Manager APIs and requires an identity with device-management rights. If you do not use an Intel Arc driver (or do not want automatic display-adapter recovery), omit or replace `IGpuRecoveryService` and do not enable the recovery workflow; the ordinary background renderer and web interface can run without elevation. Running elevated is not a general requirement for the controller.
 
 ## Included
 
@@ -16,15 +22,19 @@ A starter ASP.NET Core MVC render coordinator based on the supplied Python chunk
 - If the probe fails or times out, the service identifies the present display-class PnP devices and refuses to restart unless exactly one is found.
 - Driver disable/enable uses Windows Configuration Manager P/Invoke; no PowerShell or external device-management executable.
 
+<img src="img/Render Results.png" width="480" alt="Image description">
+
 ## Run
 
 1. Build with the .NET 10 SDK (Windows is required for GPU recovery and Windows-specific GPU diagnostics).
 2. Edit `appsettings.json`.
-3. Run elevated (Administrator) if the process identity does not already have permission to disable/enable the display device.
+3. Run without elevation for ordinary rendering. Elevation is needed only if the optional GPU recovery implementation must disable/enable a Windows display adapter.
 4. `POST /Render/start` with a JSON `RenderRequest` (the MVC page does this when its Render button is pressed).
 5. Poll `GET /Render/jobs/{id}` and `GET /Render/jobs/{id}/logs?kind=Blender` or `?kind=Runner`.
 
 For a published deployment, publish an apphost executable (`UseAppHost=true`) so the GPU probe can relaunch the same application as a child process.
+
+<img src="img/Render.png" width="480" alt="Image description">
 
 ## Important engineering notes
 
@@ -38,7 +48,7 @@ The native recovery code enumerates present devices in the Display device class 
 
 ### Privileges and service sessions
 
-Disabling/enabling a display adapter requires administrative privileges and can disrupt the active desktop, remote display, or render session. Run this component under a suitably privileged identity and test recovery locally before enabling automatic recovery on a production render node.
+Disabling/enabling a display adapter requires administrative privileges and can disrupt the active desktop, remote display, or render session. Keep the application unelevated when using ordinary rendering only. If enabling Intel Arc driver recovery, run the recovery component under an identity with device-management rights and test it locally before enabling automatic recovery on a production render node.
 
 ### Resume semantics
 
@@ -122,13 +132,7 @@ browser's request; the Stop action cancels the render process token; Blender
 process exit ends the current recording interval. None of these browser
 monitoring operations owns or cancels the render job itself.
 
-Each one-second cycle captures CPU and GPU engine utilization three times
-(250 ms apart), averages those three readings, and keeps the five most recent
-cycle averages. The status bar shows the mean of that rolling window. CPU usage
-uses Windows `GetSystemTimes`; GPU usage reads Windows PDH `GPU Engine` counters
-and reports the busiest engine (0–100%) to avoid summing overlapping engines.
-If GPU counters are unavailable, a warning is logged and GPU usage is reported
-as 0%.
+The recorder takes two captures approximately 2.5 seconds apart and reports their rolling average. CPU usage uses Windows `GetSystemTimes` on Windows and a platform-specific or process-based fallback elsewhere. GPU utilization and dedicated VRAM are read from Windows GPU performance counters (with a WMI fallback) or Linux DRM sysfs where exposed. Unsupported GPU/VRAM metrics are reported as `n/a`, not as a misleading zero. Diagnostics are written at `Debug` level.
 
 The controller exposes `POST /Render/jobs/{id}/system-loads/record` as the
 long-lived browser-controlled recorder and `GET /Render/jobs/{id}/system-loads`
@@ -142,15 +146,18 @@ The dependency registrations are grouped in `Extensions/ServiceCollectionExtensi
 
 ```csharp
 builder.Services.AddBlenderRenderController(builder.Configuration);
-// After building the host:
+// After building the host, ensure this project's wwwroot files are published
+// into the host web root (or package them in a Razor Class Library).
+app.UseStaticFiles();
 app.MapControllers();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Welcome}/{action=Index}/{id?}");
 ```
 
 This registers the MVC controller assembly, `RenderOptions`, the JSON history
 store, in-memory log store, render queue and state, GPU recovery, process runner,
-background render worker, and singleton system-load recorder. The host still
-needs to map an MVC controller route (the sample `Program.cs` maps `Render` as
-the default controller).
+background render worker, and singleton system-load recorder. The host still needs to map MVC controllers and enable static files. The sample application starts at the Welcome screen.
 
 
 ## Render diagnostics and result browser
@@ -166,6 +173,86 @@ External host registration remains:
 
 ```csharp
 builder.Services.AddBlenderRenderController(builder.Configuration);
-// After building the host:
+// After building the host, ensure this project's wwwroot files are published
+// into the host web root (or package them in a Razor Class Library).
+app.UseStaticFiles();
 app.MapControllers();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Welcome}/{action=Index}/{id?}");
+```
+
+## Static assets and external hosting
+
+Razor pages reference `wwwroot/css/render-site.css` and `wwwroot/js/render-site.js`. SCSS source is organized under `wwwroot/css/`; rebuild the bundle from the project directory with:
+
+```bash
+npm install
+npx sass wwwroot/css/render-rindex.scss wwwroot/css/render-site.css
+```
+
+`AddBlenderRenderController(configuration)` registers MVC application parts and controller/background services, but an external ASP.NET Core host must also enable static files with `app.UseStaticFiles()` and publish/copy this project's `wwwroot` content. When packaging this as a Razor Class Library, place the static assets in that RCL's `wwwroot` so ASP.NET Core static web assets can serve them.
+
+User-specific settings are stored at `%LOCALAPPDATA%/AspNetCoreRenderController/application-settings.json`; the last valid Blender executable path is reused by the Render page.
+
+## Welcome screen and application settings
+
+The application starts at `/Welcome` (and redirects `/` there). The Welcome screen checks a selected Blender executable by verifying that the file exists and successfully launching it with `--version` under an eight-second timeout. A successful check stores the path in `%LOCALAPPDATA%/AspNetCoreRenderController/application-settings.json`:
+
+```json
+{
+  "ApplicationSettings": {
+    "LastBlenderExePath": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe"
+  }
+}
+```
+
+The Render page uses that path only when it still exists; otherwise it falls back to the render history or `appsettings.json`. A render job that completes successfully updates the same setting with its executable path. The Welcome page displays the executing assembly version and the scene/project keys already recorded in `render-results.json`.
+
+## Blend Explorer and importing existing render outputs
+
+The Render Results page includes an **Open a scene** control. Its Blend Explorer
+is backed by the dedicated `BlendExplorerController` and `BlendExplorerService`:
+
+- The explorer lists directories and `.blend` files only. It never accepts an
+  arbitrary file type from the browser.
+- Server-side validation checks the extension, existence, normalized path,
+  restricted operating-system directories, and reparse points/symlinks. Windows
+  system/application directories and common Linux system roots are excluded.
+  Hidden/system entries and symbolic links are not listed.
+- The explorer starts at fixed/removable Windows drives, or the user's home and
+  common mounted-volume locations on Linux/macOS. Browsing is performed by the
+  server process, so the web application's account must have read access to the
+  selected directories.
+- When a `.blend` file is selected, the application launches the configured
+  Blender executable in background mode with `--disable-autoexec`, loads the
+  project, and asks Blender's Python API for
+  `bpy.path.abspath(bpy.context.scene.render.filepath)`. The process has a
+  two-minute timeout and its stdout/stderr are drained asynchronously. While
+  Blender reads the file, the explorer cannot be closed and the browser shows
+  a refresh/leave confirmation; both restrictions are removed when the read
+  finishes or fails.
+- C# does not read the `.blend` bytes into memory or parse the entire binary
+  file. Blender itself must deserialize the project to evaluate its active
+  scene. The application then enumerates supported render image/video files
+  in the resolved output directory (matching the configured filename prefix
+  when present) and records them under the selected `.blend` scene key in
+  `%LOCALAPPDATA%/AspNetCoreRenderController/render-results.json`. The batch
+  update persists the JSON once rather than rewriting it for every file.
+
+The explorer starts within explicit user/mounted roots (rather than accepting arbitrary
+server paths): fixed/removable drives on Windows, and the user's home plus common
+mount points on Linux/macOS. Navigation cannot escape those roots. The explorer
+is intentionally limited to browsing and selecting `.blend` projects. It does not provide upload, download, delete, rename, or arbitrary
+file-open operations. Its directory policy is a deny-list for common OS paths;
+production deployments should additionally run the web host under a dedicated
+least-privilege account and constrain access with OS filesystem permissions.
+
+The explorer's client code is `wwwroot/js/blend-explorer.js`; its SCSS is
+`wwwroot/css/results/blend-explorer.scss`, included by `wwwroot/css/render-index.scss`.
+Rebuild the combined stylesheet from the project directory with:
+
+```bash
+npm install
+npx sass wwwroot/css/render-index.scss wwwroot/css/render-site.css
 ```
