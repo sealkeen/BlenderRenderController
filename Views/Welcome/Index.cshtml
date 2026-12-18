@@ -1,62 +1,20 @@
-@model BlenderRenderController.Models.WelcomePageViewModel
-@{ ViewData["Title"] = "Blender - Welcome"; Layout = null; }
+@{
+    ViewData["Title"] = "Blender - Welcome";
+    Layout = null;
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
     <title>Blender | Welcome</title>
-    <link rel="stylesheet" href="/css/render-site.css" />
+    <link rel="stylesheet" href="/angular/styles.css" />
 </head>
-<body class="welcome-page">
-    <header class="welcome-page__topbar">
-        <div class="welcome-page__brand"><span class="welcome-page__brand-mark"></span> Blender</div>
-        <div class="welcome-page__topbar-caption">WELCOME · RENDER CONTROL</div>
-    </header>
-    <main class="welcome-page__layout">
-        <aside class="welcome-page__navigation">
-            <div class="welcome-page__section-title">WORKSPACES</div>
-            <a class="welcome-page__nav-item" href="/Render">Render</a>
-            <a class="welcome-page__nav-item" href="/RenderResults">Render Results</a>
-            <div class="welcome-page__version">Version @Model.AssemblyVersion</div>
-        </aside>
-        <section class="welcome-page__content">
-            <div class="welcome-page__hero">
-                <div class="welcome-page__eyebrow">BLENDER RENDER CONTROLLER</div>
-                <h1>Welcome</h1>
-                <p>A focused web workspace for configuring Blender scenes, running background renders and reviewing output.</p>
-            </div>
-            <section class="welcome-page__executable-panel">
-                <h2>Blender executable</h2>
-                <p>Set the Blender executable used by the Render workspace. The path is checked by launching Blender with <code>--version</code>.</p>
-                <label for="blenderExecutablePath">Blender executable path</label>
-                <div class="welcome-page__path-row">
-                    <input id="blenderExecutablePath" type="text" spellcheck="false" autocomplete="off" value="@Model.BlenderExecutablePath" placeholder="C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" />
-                    <button id="checkBlenderButton" type="button">Check Blender executable availability</button>
-                </div>
-                <div id="blenderCheckStatus" class="welcome-page__check-status" role="status">No executable check performed in this session.</div>
-            </section>
-        </section>
-        <aside class="welcome-page__projects">
-            <div class="welcome-page__section-title">RECENT PROJECTS</div>
-            @if (Model.Projects.Count == 0)
-            {
-                <div class="welcome-page__empty">No projects recorded yet. Render a scene to see it here.</div>
-            }
-            else
-            {
-                @foreach (var project in Model.Projects)
-                {
-                    <a class="welcome-page__project" href="@Url.Action("Index", "RenderResults", new { scene = project })" title="@project">
-                        <span class="welcome-page__project-icon">BLEND</span>
-                        <span class="welcome-page__project-name">@System.IO.Path.GetFileName(project)</span>
-                        <span class="welcome-page__project-path">@project</span>
-                    </a>
-                }
-            }
-        </aside>
-    </main>
-    <footer class="welcome-page__footer"><span>BLENDER RENDER CONTROLLER</span><span>Application version @Model.AssemblyVersion</span></footer>
-    <script src="/js/render-site.js"></script>
+<body>
+    <app-root></app-root>
+
+    <script type="module" src="/angular/polyfills.js"></script>
+    <script type="module" src="/angular/main.js"></script>
 </body>
 </html>

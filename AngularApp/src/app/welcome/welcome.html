@@ -1,0 +1,117 @@
+<div class="welcome-page">
+    <header class="welcome-page__topbar">
+        <div class="welcome-page__brand">
+            <span class="welcome-page__brand-mark"></span>
+            Blender
+        </div>
+
+        <div class="welcome-page__topbar-caption">
+            WELCOME · RENDER CONTROL
+        </div>
+    </header>
+
+    <main class="welcome-page__layout">
+        <aside class="welcome-page__navigation">
+            <div class="welcome-page__section-title">WORKSPACES</div>
+
+            <a class="welcome-page__nav-item" href="/Render">Render</a>
+            <a class="welcome-page__nav-item" href="/RenderResults">Render Results</a>
+
+            <div class="welcome-page__version">
+                Version {{ assemblyVersion }}
+            </div>
+        </aside>
+
+        <section class="welcome-page__content">
+            <div class="welcome-page__hero">
+                <div class="welcome-page__eyebrow">
+                    BLENDER RENDER CONTROLLER
+                </div>
+
+                <h1>Welcome</h1>
+
+                <p>
+                    A focused web workspace for configuring Blender scenes,
+                    running background renders and reviewing output.
+                </p>
+            </div>
+
+            <section class="welcome-page__executable-panel">
+                <h2>Blender executable</h2>
+
+                <p>
+                    Set the Blender executable used by the Render workspace.
+                    The path is checked by launching Blender with
+                    <code>--version</code>.
+                </p>
+
+                <label for="blenderExecutablePath">
+                    Blender executable path
+                </label>
+
+                <div class="welcome-page__path-row">
+                    <input
+                        id="blenderExecutablePath"
+                        type="text"
+                        spellcheck="false"
+                        autocomplete="off"
+                        [(ngModel)]="blenderExecutablePath"
+                        placeholder="C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" />
+
+                    <button
+                        id="checkBlenderButton"
+                        type="button"
+                        (click)="checkBlenderExecutable()"
+                        [disabled]="checkingBlender">
+
+                        {{ checkingBlender
+                            ? 'Checking Blender...'
+                            : 'Check Blender executable availability' }}
+                    </button>
+                </div>
+
+                <div
+                    class="welcome-page__check-status"
+                    [class.welcome-page__check-status--success]="checkSucceeded"
+                    [class.welcome-page__check-status--error]="checkFailed"
+                    role="status">
+
+                    {{ checkStatus }}
+                </div>
+            </section>
+        </section>
+
+        <aside class="welcome-page__projects">
+            <div class="welcome-page__section-title">RECENT PROJECTS</div>
+
+            @if (projects.length === 0) {
+                <div class="welcome-page__empty">
+                    No projects recorded yet. Render a scene to see it here.
+                </div>
+            } @else {
+                @for (project of projects; track project) {
+                    <a
+                        class="welcome-page__project"
+                        [href]="getProjectResultsUrl(project)"
+                        [title]="project">
+
+                        <span class="welcome-page__project-icon">BLEND</span>
+
+                        <span class="welcome-page__project-name">
+                            {{ getProjectName(project) }}
+                        </span>
+
+                        <span class="welcome-page__project-path">
+                            {{ project }}
+                        </span>
+                    </a>
+                }
+            }
+        </aside>
+    </main>
+
+    <footer class="welcome-page__footer">
+        <span>BLENDER RENDER CONTROLLER</span>
+        <span>Application version {{ assemblyVersion }}</span>
+    </footer>
+</div>

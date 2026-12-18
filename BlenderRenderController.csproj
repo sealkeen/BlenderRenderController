@@ -25,4 +25,31 @@
 	  <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
+
+  <PropertyGroup>
+    <AngularAppDirectory>$(MSBuildProjectDirectory)\AngularApp</AngularAppDirectory>
+    <AngularOutputDirectory>$(MSBuildProjectDirectory)\wwwroot\angular</AngularOutputDirectory>
+  </PropertyGroup>
+
+  <Target Name="BuildAngularApp" BeforeTargets="AssignTargetPaths">
+    <Error Condition="!Exists('$(AngularAppDirectory)\package.json')"
+          Text="AngularApp/package.json was not found." />
+
+    <Error Condition="!Exists('$(AngularAppDirectory)\package-lock.json')"
+          Text="AngularApp/package-lock.json was not found. Run npm install first." />
+
+    <Exec Command="npm ci"
+          WorkingDirectory="$(AngularAppDirectory)"
+          Condition="!Exists('$(AngularAppDirectory)\node_modules')" />
+
+    <Exec Command="npm run build"
+          WorkingDirectory="$(AngularAppDirectory)" />
+
+    <ItemGroup>
+        <Content Include="$(AngularOutputDirectory)\**\*"
+                Exclude="@(Content)"
+                CopyToOutputDirectory="PreserveNewest"
+                CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

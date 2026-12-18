@@ -34,6 +34,25 @@ public sealed class WelcomeController : Controller
         });
     }
 
+    [HttpGet("data")]
+    public async Task<IActionResult> GetData(CancellationToken ct)
+    {
+        return Ok(await GetWelcomePageModelAsync(ct));
+    }
+
+    private async Task<WelcomePageViewModel> GetWelcomePageModelAsync(CancellationToken ct)
+    {
+        var settings = await _settings.GetAsync(ct);
+        var projects = await _results.GetAllAsync(ct);
+
+        return new WelcomePageViewModel
+        {
+            BlenderExecutablePath = settings.LastBlenderExePath,
+            AssemblyVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "Unknown",
+            Projects = projects.Select(x => x.Scene).ToArray()
+        };
+    }
+
     [HttpPost("check-blender")]
     public async Task<IActionResult> CheckBlender([FromBody] CheckBlenderRequest request, CancellationToken ct)
     {

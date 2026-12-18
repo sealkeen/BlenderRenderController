@@ -15,7 +15,6 @@
 *.sln.docstates
 
 #.vs folder
-<<<<<<< HEAD
 *.v2
 =======
 *.[Vv]2
@@ -25,7 +24,6 @@
 
 # Mono auto generated files
 mono_crash.*
->>>>>>> M03
 
 # Build results
 [Dd]ebug/
@@ -244,13 +242,10 @@ _pkginfo.txt
 !?*.[Cc]ache/
 
 # Others
-<<<<<<< HEAD
 sql/
 *.Cache
 *.cache
 
-=======
->>>>>>> M03
 ClientBin/
 ~$*
 *~
@@ -408,3 +403,67 @@ FodyWeavers.xsd
 # End of https://www.toptal.com/developers/gitignore/api/csharp
 /_wwwroot
 /Middleware/RequestLimiting/RequestRateLimitingMiddleware.cs
+
+
+
+# ==========================================
+# Angular & Node.js (AngularApp)
+# ==========================================
+
+# Dependencies
+AngularApp/node_modules/
+
+# Angular build output and caches
+AngularApp/dist/
+AngularApp/out-tsc/
+AngularApp/.angular/cache/
+AngularApp/coverage/
+
+# Temporary files
+AngularApp/tmp/
+AngularApp/connect.lock
+AngularApp/testem.log
+AngularApp/npm-debug.log*
+AngularApp/yarn-debug.log*
+AngularApp/yarn-error.log*
+AngularApp/pnpm-debug.log*
+
+# IDEs and editors
+AngularApp/.idea/
+AngularApp/.history/
+AngularApp/.project
+AngularApp/.classpath
+AngularApp/.settings/
+AngularApp/.c9/
+AngularApp/*.launch
+AngularApp/*.sublime-workspace
+
+# VS Code: ignore personal workspace state
+AngularApp/.vscode/
+
+# AI coding tools and their local configuration
+AngularApp/.claude/
+AngularApp/.cursor/
+AngularApp/.windsurf/
+AngularApp/.aider*
+AngularApp/.continue/
+AngularApp/.codex/
+AngularApp/.copilot/
+
+# OS-generated files
+AngularApp/.DS_Store
+AngularApp/Thumbs.db
+AngularApp/desktop.ini
+
+# Other generated files
+AngularApp/.sass-cache/
+AngularApp/__screenshots__/
+AngularApp/libpeerconnection.log
+AngularApp/typings/
+
+# Angular editor configuration
+AngularApp/.editorconfig
+AngularApp/.prettierrc
+
+# Angular bundles
+wwwroot/angular/*
