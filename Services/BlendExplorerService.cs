@@ -106,7 +106,6 @@ public sealed class BlendExplorerService
         outputDirectory = ValidateRenderOutputDirectoryPath(outputDirectory);
 
         var candidates = Directory.EnumerateFiles(outputDirectory, "*", SearchOption.TopDirectoryOnly)
-            .Where(IsEligibleRenderFile)
             .OrderBy(p => p, PathComparer)
             .ToArray();
 
