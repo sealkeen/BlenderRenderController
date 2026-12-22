@@ -1,16 +1,16 @@
 # Blender Render Controller
 
-\<img src="AngularApp/public/favicon.ico" align="left" width="42" height="42" alt="Blender Render Controller icon" />
+<img src="AngularApp/public/favicon.ico" align="left" width="42" height="42" alt="Blender Render Controller icon" />
 
 A browser-based Blender rendering workspace. The **front end is an Angular application** and the **server side is a C# ASP.NET Core application** that manages Blender background processes, render jobs, diagnostics, and output files.
 
 It provides a Blender-inspired Welcome screen, render configuration and monitoring, and a Render Results browser. Blender runs on the server machine; users control it through the web UI.
 
-\<br clear="left" />
+<br clear="left" />
 
-\<p align="center">
-&#x20;   \<img src="img/Welcome.png" width="75%" alt="Welcome screen">
-\</p>
+<p align="center">
+&#x20;   <img src="img/Welcome.png" width="75%" alt="Welcome screen">
+</p>
 
 ---
 
@@ -45,7 +45,7 @@ The application is functional as a local rendering workspace. The remaining work
 
 Angular is built into `wwwroot/angular/` and served by ASP.NET Core static-file middleware. The shared workspace styling is served from `wwwroot/css/render-site.css`.
 
-\<p align="center">     \<img src="img/Render.png" width="75%" alt="Render workspace"> \</p>
+<p align="center">     <img src="img/Render.png" width="75%" alt="Render workspace"> </p>
 
 ## Main features
 
@@ -67,7 +67,7 @@ Angular is built into `wwwroot/angular/` and served by ASP.NET Core static-file 
 
 ### Render Results
 
-\<p align="center">     \<img src="img/Render Results.png" width="75%" alt="Render Results workspace"> \</p>
+<p align="center">     <img src="img/Render Results.png" width="75%" alt="Render Results workspace"> </p>
 
 The Render Results workspace supports two output sources:
 
