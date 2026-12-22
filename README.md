@@ -13,6 +13,15 @@ It provides a Blender-inspired Welcome screen, render configuration and monitori
 </p>
 
 ---
+## Architecture
+
+- **Angular UI (`AngularApp/`)** — Welcome, Render, and Render Results workspaces; routing; forms; live job monitoring; result previews; and Blend/Folder Explorer components.
+- **ASP.NET Core (`Controllers/`, `Services/`)** — JSON APIs, job queue and background worker, Blender process execution, history/settings persistence, GPU/system diagnostics, and media delivery.
+- **Blender** — launched as a background process by the C# backend. The backend can pass Blender Python expressions to configure render settings or query scene output information; the application itself is not a Python web application.
+
+Angular is built into `wwwroot/angular/` and served by ASP.NET Core static-file middleware. The shared workspace styling is served from `wwwroot/css/render-site.css`.
+
+<p align="center">     <img src="img/Render.png" width="75%" alt="Render workspace"> </p>
 
 ## Project status
 
@@ -36,16 +45,6 @@ It provides a Blender-inspired Welcome screen, render configuration and monitori
 | Deployment and host integration      | Supported           | Can be registered in another ASP.NET Core host                    |
 
 The application is functional as a local rendering workspace. The remaining work is primarily refinement, verification, and extending the rendering/output-management workflow.
-
-## Architecture
-
-- **Angular UI (`AngularApp/`)** — Welcome, Render, and Render Results workspaces; routing; forms; live job monitoring; result previews; and Blend/Folder Explorer components.
-- **ASP.NET Core (`Controllers/`, `Services/`)** — JSON APIs, job queue and background worker, Blender process execution, history/settings persistence, GPU/system diagnostics, and media delivery.
-- **Blender** — launched as a background process by the C# backend. The backend can pass Blender Python expressions to configure render settings or query scene output information; the application itself is not a Python web application.
-
-Angular is built into `wwwroot/angular/` and served by ASP.NET Core static-file middleware. The shared workspace styling is served from `wwwroot/css/render-site.css`.
-
-<p align="center">     <img src="img/Render.png" width="75%" alt="Render workspace"> </p>
 
 ## Main features
 
