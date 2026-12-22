@@ -80,27 +80,35 @@ Both explorers share the `ExplorerState<TListing>` implementation for directory 
 
 ## Project status
 
-**Current stage:** Core application and rendering workflow implemented; ongoing development of output browsing, explorer usability, and infrastructure refinements.
+**Current stage:** Core rendering workflow implemented. Development is focused on improving output management, explorer usability, and infrastructure reliability.
 
-| Area                                 | Status              | Description                                                       |
-| ------------------------------------ | ------------------- | ----------------------------------------------------------------- |
-| ASP.NET Core backend                 | Implemented         | Controllers, services, configuration, and application hosting     |
-| Angular frontend                     | Implemented         | Welcome, Render, and Render Results workspaces                    |
-| Blender process integration          | Implemented         | Background Blender execution and render configuration             |
-| Render job management                | Implemented         | Job queue, status tracking, cancellation, and history             |
-| System diagnostics                   | Implemented         | CPU/GPU monitoring, VRAM reporting, and diagnostic logs           |
-| Render workspace                     | Implemented         | Render configuration, job monitoring, and system-load display     |
-| Scene-based results                  | Implemented         | Scene selection, pagination, media previews                       |
-| Blend Explorer                       | Implemented         | Browse permitted locations and import `.blend` projects           |
-| Folder Explorer                      | Implemented         | Browse and import existing render-output folders                  |
-| Folder-based results                 | Implemented         | Select imported output folders and browse their results           |
-| Shared explorer architecture         | Implemented         | Reusable explorer state and common modal styling                  |
-| Explorer scrolling and responsive UI | Refinement          | Scroll-container behavior and selection styling are being refined |
-| Scene/folder catalog independence    | Verification needed | Ensure switching to folder mode does not empty the scene selector |
-| Deployment and host integration      | Supported           | Can be registered in another ASP.NET Core host                    |
+The application currently provides a browser-based workspace for running Blender renders, monitoring jobs, and browsing rendered output. Its backend can also be integrated into another ASP.NET Core application.
 
-The application is functional as a local rendering workspace. The remaining work is primarily refinement, verification, and extending the rendering/output-management workflow.
+| Area | Status | Available functionality |
+|---|---|---|
+| ASP.NET Core backend | Implemented | Controllers, services, configuration, and application hosting |
+| Angular frontend | Implemented | Welcome, Render, and Render Results workspaces |
+| Blender integration | Implemented | Background execution and render configuration |
+| Render job management | Implemented | Job queue, status tracking, cancellation, and history |
+| System diagnostics | Implemented | CPU/GPU monitoring, VRAM reporting, and diagnostic logs |
+| Render workspace | Implemented | Render configuration, job monitoring, and system-load display |
+| Scene-based results | Implemented | Scene selection, pagination, and media previews |
+| Blend Explorer | Implemented | Browse permitted locations and import `.blend` projects |
+| Folder Explorer | Implemented | Browse and import existing render-output folders |
+| Folder-based results | Implemented | Select imported output folders and browse their contents |
+| Shared explorer architecture | Implemented | Reusable explorer state and common modal styling |
+| Explorer UI and scrolling | Refinement | Scroll behavior, responsive layout, and selection styling |
+| Scene/folder catalog independence | Verification needed | Confirm scene selection remains available in folder mode |
+| Deployment and host integration | Supported | Register the rendering services in another ASP.NET Core host |
 
+**What it enables:**
+- **Render management:** Configure and launch Blender jobs from a browser.
+- **Live monitoring:** Track render progress, system load, and diagnostic output.
+- **Output browsing:** Explore scene-based results or existing render-output folders.
+- **Project access:** Browse and import Blender projects from permitted locations.
+- **Extensibility:** Integrate the rendering backend into a larger ASP.NET Core application.
+
+**Current priorities:** Improve explorer interaction and responsive behavior, verify independent scene/folder selection, and continue refining the output-management workflow.
 ## Recent development work
 
 The following summarizes the intermediate implementation work completed during development.
