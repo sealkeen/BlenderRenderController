@@ -5,7 +5,7 @@
 }
 .welcome-page__topbar { height: 46px; display:flex; align-items:center; background:#171819; border-bottom:1px solid #080909; }
 .welcome-page__brand { display:flex; align-items:center; gap:10px; padding:0 20px; font-size:15px; font-weight:700; }
-.welcome-page__brand-mark { width:20px; height:20px; border:3px solid #e87932; border-radius:50%; position:relative; }
+.welcome-page__brand-mark { width:34px; height:34px; border:3px solid #e87932; border-radius:50%; position:relative; }
 .welcome-page__brand-mark:after { content:""; position:absolute; width:7px; height:7px; top:3px; left:3px; border-radius:50%; background:#e87932; }
 .welcome-page__topbar-caption { margin-left:auto; padding:0 20px; color:#a4a7ad; font-size:11px; letter-spacing:1px; }
 .welcome-page__layout { flex:1; min-height:0; display:grid; grid-template-columns:220px minmax(360px,1fr) minmax(260px,340px); gap:8px; padding:8px; }
