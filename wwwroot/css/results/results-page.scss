@@ -2,7 +2,7 @@
 :root { color-scheme: dark; --bg:#202124; --panel:#292b2e; --panel2:#34363a; --border:#171819; --muted:#a4a7ad; --text:#e5e6e8; --orange:#e87932; }
         * { box-sizing:border-box; }
         html,body { height:100%; margin:0; background:var(--bg); color:var(--text); font:13px "Segoe UI",Arial,sans-serif; }
-        .results-page { display:flex; flex-direction:column; overflow:hidden; }
+        .results-page { display:flex; flex-direction:column; height:100vh; min-height:100vh; overflow:hidden; }
         .results-page__topbar { height:42px; display:flex; align-items:stretch; background:#171819; border-bottom:1px solid #080909; flex-shrink:0; }
         .results-page__brand { display:flex; align-items:center; gap:9px; padding:0 17px; font-weight:700; color:#f0f0f0; }
         .results-page__brand-mark { width:19px; height:19px; border:3px solid var(--orange); border-radius:50%; position:relative; display:inline-block; }
@@ -43,3 +43,34 @@
 .results-page__page-actions a,.results-page__page-actions span { display:inline-flex; align-items:center; justify-content:center; width:25px; height:25px; border:1px solid #111213; border-radius:3px; color:#e5e6e8; background:#303236; text-decoration:none; font-size:16px; }
 .results-page__page-actions a:hover { border-color:var(--orange); color:#fff; }
 .results-page__page-actions .is-disabled { color:#65696f; background:#242629; }
+
+/* Angular result cards use buttons so selection stays inside the SPA. */
+.results-page__preview-card {
+    width: 100%;
+    border: 1px solid #111213;
+    border-radius: 3px;
+    padding: 4px;
+    background: #1d1f21;
+    color: #d8dadd;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.results-page__page-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid #111213;
+    border-radius: 3px;
+    color: #e5e6e8;
+    background: #303236;
+    font-size: 16px;
+    cursor: pointer;
+}
+.results-page__page-actions button:disabled {
+    color: #65696f;
+    background: #242629;
+    cursor: default;
+}

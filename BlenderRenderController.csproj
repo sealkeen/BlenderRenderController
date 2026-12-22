@@ -1,16 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseAppHost>true</UseAppHost>
+    <BuildInParallel>false</BuildInParallel>
   </PropertyGroup>
 
   <!--
     This project can also be referenced by an external ASP.NET Core host.
-    Copy wwwroot into both target-framework build outputs and the consuming
-    application's output/publish directory so WebRootPath and UseStaticFiles
-    can resolve the controller's CSS and JavaScript assets.
+    Copy wwwroot into build/publish output so the host can serve the shared
+    stylesheet and the Angular application bundles.
   -->
   <ItemGroup>
     <Content Update="wwwroot\**\*">
@@ -31,25 +31,16 @@
     <AngularOutputDirectory>$(MSBuildProjectDirectory)\wwwroot\angular</AngularOutputDirectory>
   </PropertyGroup>
 
-  <Target Name="BuildAngularApp" BeforeTargets="AssignTargetPaths">
-    <Error Condition="!Exists('$(AngularAppDirectory)\package.json')"
-          Text="AngularApp/package.json was not found." />
+  <Target Name="BuildAngularApp" BeforeTargets="AssignTargetPaths" Inputs="$(AngularAppDirectory)\package.json;$(AngularAppDirectory)\package-lock.json;$(AngularAppDirectory)\angular.json;$(AngularAppDirectory)\tsconfig*.json;$(AngularAppDirectory)\src\**\*;$(AngularAppDirectory)\public\**\*" Outputs="$(AngularOutputDirectory)\index.html;$(AngularOutputDirectory)\main.js;$(AngularOutputDirectory)\styles.css">
+    <Error Condition="!Exists('$(AngularAppDirectory)\package.json')" Text="AngularApp/package.json was not found." />
+    <Error Condition="!Exists('$(AngularAppDirectory)\package-lock.json')" Text="AngularApp/package-lock.json was not found. Run npm install first." />
+    <Exec Command="npm ci" WorkingDirectory="$(AngularAppDirectory)" Condition="!Exists('$(AngularAppDirectory)\node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(AngularAppDirectory)" />
+  </Target>
 
-    <Error Condition="!Exists('$(AngularAppDirectory)\package-lock.json')"
-          Text="AngularApp/package-lock.json was not found. Run npm install first." />
-
-    <Exec Command="npm ci"
-          WorkingDirectory="$(AngularAppDirectory)"
-          Condition="!Exists('$(AngularAppDirectory)\node_modules')" />
-
-    <Exec Command="npm run build"
-          WorkingDirectory="$(AngularAppDirectory)" />
-
+  <Target Name="IncludeAngularAssets" BeforeTargets="AssignTargetPaths" DependsOnTargets="BuildAngularApp">
     <ItemGroup>
-        <Content Include="$(AngularOutputDirectory)\**\*"
-                Exclude="@(Content)"
-                CopyToOutputDirectory="PreserveNewest"
-                CopyToPublishDirectory="PreserveNewest" />
+      <Content Include="wwwroot\angular\**\*" Exclude="@(Content)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 </Project>

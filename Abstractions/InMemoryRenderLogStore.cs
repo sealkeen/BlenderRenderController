@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 using BlenderRenderController.Models;
 
-namespace BlenderRenderController.Services;
+namespace BlenderRenderController.Abstractions;
 
 public sealed class InMemoryRenderLogStore : IRenderLogStore
 {

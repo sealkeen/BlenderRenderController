@@ -14,8 +14,8 @@
         <aside class="welcome-page__navigation">
             <div class="welcome-page__section-title">WORKSPACES</div>
 
-            <a class="welcome-page__nav-item" href="/Render">Render</a>
-            <a class="welcome-page__nav-item" href="/RenderResults">Render Results</a>
+            <a class="welcome-page__nav-item" routerLink="/Render">Render</a>
+            <a class="welcome-page__nav-item" routerLink="/RenderResults">Render Results</a>
 
             <div class="welcome-page__version">
                 Version {{ assemblyVersion }}
@@ -92,7 +92,7 @@
                 @for (project of projects; track project) {
                     <a
                         class="welcome-page__project"
-                        [href]="getProjectResultsUrl(project)"
+                        [routerLink]="['/RenderResults']" [queryParams]="{ scene: project }"
                         [title]="project">
 
                         <span class="welcome-page__project-icon">BLEND</span>

@@ -1,4 +1,4 @@
-namespace BlenderRenderController.Services;
+namespace BlenderRenderController.Abstractions;
 
 public enum RenderLogKind { Runner, Blender, Gpu }
 

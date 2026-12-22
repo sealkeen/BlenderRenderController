@@ -1,4 +1,4 @@
-namespace BlenderRenderController.Services;
+namespace BlenderRenderController.Abstractions;
 
 public sealed record GpuRecoveryResult(bool ProbeTimedOut, bool ProbeSucceeded,
     bool RestartAttempted, bool RestartSucceeded, string Message);

@@ -1,8 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
-using BlenderRenderController.Models;
-using BlenderRenderController.Services;
+using BlenderRenderController.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BlenderRenderController.Controllers;
@@ -21,36 +20,19 @@ public sealed class WelcomeController : Controller
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
-    {
-        var settings = await _settings.GetAsync(ct);
-        var projects = await _results.GetAllAsync(ct);
-        var savedPath = settings.LastBlenderExePath;
-        return View(new WelcomePageViewModel
-        {
-            BlenderExecutablePath = savedPath,
-            AssemblyVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "Unknown",
-            Projects = projects.Select(x => x.Scene).ToArray()
-        });
-    }
+    public IActionResult Index() => View();
 
     [HttpGet("data")]
     public async Task<IActionResult> GetData(CancellationToken ct)
     {
-        return Ok(await GetWelcomePageModelAsync(ct));
-    }
-
-    private async Task<WelcomePageViewModel> GetWelcomePageModelAsync(CancellationToken ct)
-    {
         var settings = await _settings.GetAsync(ct);
         var projects = await _results.GetAllAsync(ct);
-
-        return new WelcomePageViewModel
+        return Ok(new
         {
-            BlenderExecutablePath = settings.LastBlenderExePath,
-            AssemblyVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "Unknown",
-            Projects = projects.Select(x => x.Scene).ToArray()
-        };
+            blenderExecutablePath = settings.LastBlenderExePath,
+            assemblyVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "Unknown",
+            projects = projects.Select(x => x.Scene).ToArray()
+        });
     }
 
     [HttpPost("check-blender")]

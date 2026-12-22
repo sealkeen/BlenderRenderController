@@ -1,6 +1,6 @@
 using BlenderRenderController.Models;
 
-namespace BlenderRenderController.Services;
+namespace BlenderRenderController.Abstractions;
 
 public interface IApplicationSettingsStore
 {

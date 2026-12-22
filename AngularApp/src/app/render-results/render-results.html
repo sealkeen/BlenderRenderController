@@ -1,0 +1,237 @@
+<div class="results-page">
+    <header class="results-page__topbar">
+        <div class="results-page__brand"><span class="results-page__brand-mark"></span> Blender</div>
+        <a class="results-page__workspace-tab" routerLink="/Render">Render</a>
+        <a class="results-page__workspace-tab results-page__workspace-tab--active" routerLink="/RenderResults">Render Results</a>
+        <div class="results-page__spacer"></div>
+        <div class="results-page__top-state">IMAGE EDITOR · RENDER OUTPUT</div>
+    </header>
+
+    <main class="results-page__main">
+        <section class="results-page__viewport" aria-label="Render result viewport">
+            <div class="results-page__panel-header">Image Editor <span class="results-page__muted-right">Render Result</span></div>
+            <div class="results-page__viewport-toolbar">
+                <span>View</span><span>Image</span>
+                <span class="results-page__push-right">{{ data.selectedResult ?? '' }}</span>
+            </div>
+            <div class="results-page__viewport-area">
+                @if (loading) {
+                    <div class="results-page__empty-viewport">Loading render results…</div>
+                } @else if (errorMessage) {
+                    <div class="results-page__empty-viewport">{{ errorMessage }}</div>
+                } @else if (!mediaUrl) {
+                    <div class="results-page__empty-viewport">No render result selected.<br />Run a render to populate this viewport.</div>
+                } @else if (isVideo(data.selectedResult)) {
+                    <video [src]="mediaUrl" controls autoplay muted playsinline></video>
+                } @else {
+                    <img [src]="mediaUrl" alt="Selected Blender render result" />
+                }
+            </div>
+        </section>
+
+        <aside class="results-page__results-panel" aria-label="Render results">
+            <div class="results-page__panel-header">Results <span class="results-page__muted-right">Scene Output</span></div>
+
+            <div class="results-page__scene-picker">
+                <label for="sceneSelect">Select the scene:</label>
+                <div class="results-page__scene-picker-controls">
+                    <select id="sceneSelect" [value]="data.selectedScene ?? ''" (change)="selectScene($any($event.target).value)">
+                        @if (data.scenes.length === 0) {
+                            <option value="">No scenes recorded</option>
+                        } @else {
+                            @for (scene of data.scenes; track scene.scene) {
+                                <option [value]="scene.scene">{{ scene.scene }}</option>
+                            }
+                        }
+                    </select>
+                    <button type="button" class="blend-explorer__open-button" (click)="openExplorer()">Open a scene</button>
+                </div>
+            </div>
+            <div class="results-page__folder-picker">
+                <label>Select the Folder:</label>
+
+                <div class="results-page__folder-picker-controls">
+                    <button
+                        type="button"
+                        (click)="openFolderPicker()"
+                        [disabled]="folderImporting">
+                        Browse output folder
+                    </button>
+
+                    <span [title]="selectedFolder ?? ''">
+                        {{ selectedFolder ?? 'No folder selected' }}
+                    </span>
+                </div>
+
+                @if (folderPickerOpen) {
+                    <div class="results-page__folder-browser">
+                        <div class="results-page__folder-browser-toolbar">
+                            <button
+                                type="button"
+                                (click)="goUpFolder()"
+                                [disabled]="!folderListing?.parentPath || folderImporting">
+                                Up
+                            </button>
+
+                            <span>{{ folderListing?.currentPath ?? 'Choose a location' }}</span>
+                        </div>
+
+                        <nav class="results-page__folder-browser-roots" aria-label="Available locations">
+                            @for (root of roots; track root.path) {
+                                <button
+                                    type="button"
+                                    (click)="browseFolder(root.path)"
+                                    [disabled]="folderImporting">
+                                    {{ root.name }}
+                                </button>
+                            }
+                        </nav>
+
+                        <div class="results-page__folder-browser-list">
+                            @for (folder of folderListing?.directories ?? []; track folder.path) {
+                                <button
+                                    type="button"
+                                    [class.results-page__folder-entry--selected]="selectedFolder === folder.path"
+                                    [title]="folder.path"
+                                    (click)="selectFolder(folder)">
+                                    {{ folder.name }}
+                                </button>
+                            }
+
+                            @if (folderListing && folderListing.directories.length === 0) {
+                                <span>No subfolders</span>
+                            }
+                        </div>
+
+                        <div class="results-page__folder-browser-actions">
+                            <span role="status">{{ folderExplorerStatus }}</span>
+
+                            <button
+                                type="button"
+                                (click)="importSelectedFolder()"
+                                [disabled]="!selectedFolder || folderImporting">
+                                {{ folderImporting ? 'Importing…' : 'Import render outputs' }}
+                            </button>
+
+                            <button
+                                type="button"
+                                (click)="closeFolderPicker()"
+                                [disabled]="folderImporting">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="results-page__preview-heading">Render Results ({{ data.totalResults }})</div>
+            <div class="results-page__preview-list">
+                @if (loading) {
+                    <div class="results-page__empty-list">Loading results…</div>
+                } @else if (data.pagedResults.length === 0) {
+                    <div class="results-page__empty-list">No rendered images or videos have been recorded for this scene.</div>
+                } @else {
+                    @for (path of data.pagedResults; track path) {
+                        <button
+                            type="button"
+                            class="results-page__preview-card"
+                            [class.results-page__preview-card--active]="path === data.selectedResult"
+                            [title]="path"
+                            (click)="selectResult(path)">
+                            @if (isVideo(path)) {
+                                <video [src]="getMediaUrlForSelectedScene(path)" muted preload="metadata"></video>
+                            } @else {
+                                <img [src]="getMediaUrlForSelectedScene(path)" loading="lazy" alt="Render preview" />
+                            }
+                            <span class="results-page__filename">{{ fileName(path) }}</span>
+                        </button>
+                    }
+                }
+            </div>
+
+            @if (data.totalResults > 0) {
+                <nav class="results-page__pager" aria-label="Render result pages">
+                    <div class="results-page__page-size">
+                        <label for="pageSizeSelect">Per page</label>
+                        <select id="pageSizeSelect" [value]="data.pageSize" (change)="setPageSize($any($event.target).value)">
+                            @for (size of [10, 25, 50, 100]; track size) {
+                                <option [value]="size">{{ size }}</option>
+                            }
+                        </select>
+                    </div>
+                    <span class="results-page__page-indicator">
+                        {{ pageStart }}–{{ pageEnd }} of {{ data.totalResults }} · Page {{ data.page }}/{{ data.totalPages }}
+                    </span>
+                    <div class="results-page__page-actions">
+                        <button type="button" [disabled]="data.page <= 1" (click)="goToPage(1)" aria-label="First page">«</button>
+                        <button type="button" [disabled]="data.page <= 1" (click)="goToPage(data.page - 1)" aria-label="Previous page">‹</button>
+                        <button type="button" [disabled]="data.page >= data.totalPages" (click)="goToPage(data.page + 1)" aria-label="Next page">›</button>
+                        <button type="button" [disabled]="data.page >= data.totalPages" (click)="goToPage(data.totalPages)" aria-label="Last page">»</button>
+                    </div>
+                </nav>
+            }
+        </aside>
+    </main>
+
+    @if (explorerOpen) {
+        <section class="blend-explorer" aria-hidden="false">
+            <div class="blend-explorer__backdrop" (click)="closeExplorer()"></div>
+            <div class="blend-explorer__dialog" role="dialog" aria-modal="true" aria-labelledby="blendExplorerTitle">
+                <header class="blend-explorer__header">
+                    <div>
+                        <strong id="blendExplorerTitle">Blend Explorer</strong>
+                        <span class="blend-explorer__subtitle">Browse server directories · .blend projects only</span>
+                    </div>
+                    <button type="button" class="blend-explorer__close" (click)="closeExplorer()" [disabled]="importing" aria-label="Close Blend Explorer">×</button>
+                </header>
+                <div class="blend-explorer__toolbar">
+                    <button type="button" (click)="goUp()" [disabled]="!listing?.parentPath || importing">Up</button>
+                    <span>{{ listing?.currentPath ?? 'Choose a location' }}</span>
+                </div>
+                <div class="blend-explorer__body">
+                    <nav class="blend-explorer__roots" aria-label="Available locations">
+                        @for (item of roots; track item.path) {
+                            <button type="button" class="blend-explorer__root" [title]="item.path" (click)="browse(item.path)">{{ item.name }}</button>
+                        }
+                    </nav>
+                    <div class="blend-explorer__listing">
+                        <section>
+                            <h3>Folders</h3>
+                            <div class="blend-explorer__entries">
+                                @for (entry of listing?.directories ?? []; track entry.path) {
+                                    <button type="button" class="blend-explorer__entry blend-explorer__entry--directory" [title]="entry.path" (click)="browse(entry.path)">{{ entry.name }}</button>
+                                }
+                                @if (listing && listing.directories.length === 0) { <span>No folders</span> }
+                            </div>
+                        </section>
+                        <section>
+                            <h3>.blend files</h3>
+                            <div class="blend-explorer__entries">
+                                @for (entry of listing?.blendFiles ?? []; track entry.path) {
+                                    <button
+                                        type="button"
+                                        class="blend-explorer__entry blend-explorer__entry--file"
+                                        [class.blend-explorer__entry--selected]="selectedBlendFile === entry.path"
+                                        [title]="entry.path"
+                                        (click)="selectBlendFile(entry)">{{ entry.name }}</button>
+                                }
+                                @if (listing && listing.blendFiles.length === 0) { <span>No .blend files</span> }
+                            </div>
+                        </section>
+                    </div>
+                </div>
+                <footer class="blend-explorer__footer">
+                    <span role="status">{{ explorerStatus }}</span>
+                    <button type="button" (click)="importSelected()" [disabled]="!selectedBlendFile || importing">
+                        {{ importing ? 'Loading…' : 'Load selected project' }}
+                    </button>
+                </footer>
+            </div>
+        </section>
+    }
+
+    <footer class="results-page__statusbar">
+        <span>RENDER RESULTS</span><span>{{ data.totalResults }} FILES</span>
+        <span class="results-page__spacer"></span><a routerLink="/Render">Back to Render</a>
+    </footer>
+</div>

@@ -39,4 +39,65 @@ public sealed class BlendExplorerController : ControllerBase
         catch (System.ComponentModel.Win32Exception ex) { return BadRequest(new { message = $"Unable to launch Blender: {ex.Message}" }); }
         catch (IOException ex) { return StatusCode(StatusCodes.Status500InternalServerError, new { message = ex.Message }); }
     }
+
+    [HttpGet("browse-folder")]
+    public IActionResult BrowseFolder([FromQuery] string path)
+    {
+        try
+        {
+            return Ok(_explorer.BrowseFolder(path));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return NotFound(new { message = "Directory not found." });
+        }
+        catch (IOException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("import-folder")]
+    public async Task<IActionResult> ImportFolder(
+        [FromBody] FolderExplorerImportRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.FolderFilePath))
+            return BadRequest(new { message = "A render output folder path is required." });
+
+        try
+        {
+            return Ok(await _explorer.ImportRenderFolderOutputsAsync(
+                request.FolderFilePath,
+                cancellationToken));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return NotFound(new { message = "Directory not found." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (IOException ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
 }

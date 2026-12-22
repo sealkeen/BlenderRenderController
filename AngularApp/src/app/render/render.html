@@ -1,0 +1,156 @@
+<div class="render-page">
+    <header class="render-page__topbar">
+        <div class="render-page__brand"><span class="render-page__brand-mark"></span> Blender</div>
+        <a class="render-page__workspace-tab render-page__workspace-tab--active" routerLink="/Render">Render</a>
+        <a class="render-page__workspace-tab" routerLink="/RenderResults">Render Results</a>
+        <div class="render-page__topbar-spacer"></div>
+        <div class="render-page__topbar-state">RENDER CONTROL</div>
+    </header>
+
+    <main class="render-page__main">
+        <section class="render-page__editor" aria-label="Blender render console">
+            <div class="render-page__editor-header">Render Console <span class="render-page__subtle">Live render output</span></div>
+            <div class="render-page__console-toolbar">
+                <span class="render-page__console-dot" [class.render-page__console-dot--live]="!!activeJobId"></span>
+                <span>{{ consoleMode }}</span>
+                <span class="render-page__push-right">Runner · Blender · GPU</span>
+            </div>
+            <pre id="console" aria-live="polite">@for (line of consoleLines; track $index) {
+                <span [className]="'render-page__log-line ' + line.cssClass">{{ line.text }}</span>
+            }</pre>
+            <div class="render-page__console-input"><span class="render-page__prompt">&gt;&gt;&gt;</span><span>Render jobs are submitted from the Properties panel.</span></div>
+        </section>
+
+        <aside class="render-page__properties" aria-label="Render properties">
+            <div class="render-page__properties-header">Properties <span class="render-page__muted-right">Scene Output</span></div>
+
+            <section class="render-page__running-renders">
+                <h3>List of Running Renders <span class="render-page__muted">({{ runningJobs.length }})</span></h3>
+                @if (runningJobs.length === 0) {
+                    <div class="render-page__empty-running">No queued or running renders.</div>
+                } @else {
+                    @for (job of runningJobs; track job.id) {
+                        <div class="render-page__running-job">
+                            <div class="render-page__running-job-info">
+                                <div class="render-page__running-job-title">
+                                    {{ statusText(job.status) }} · {{ job.id.slice(0, 8) }} · frames {{ jobFrameRange(job) }}
+                                </div>
+                                <div class="render-page__running-job-scene">{{ job.parameters.scenePath }}</div>
+                            </div>
+                            <button type="button" class="render-page__job-stop" (click)="stopJob(job.id)">Stop</button>
+                        </div>
+                    }
+                }
+            </section>
+
+            <form id="renderForm" #renderForm (ngSubmit)="submitRender()">
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Render</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field">
+                            <label for="BlenderExe">Blender Executable</label>
+                            <input id="BlenderExe" name="blenderExe" list="blenderExecutableHistory" [(ngModel)]="options.blenderExe" autocomplete="off" required />
+                            <datalist id="blenderExecutableHistory">
+                                @for (path of blenderExecutableHistory; track path) { <option [value]="path"></option> }
+                            </datalist>
+                        </div>
+                        <div class="render-page__field">
+                            <label for="ScenePath">Scene</label>
+                            <input id="ScenePath" name="scenePath" list="sceneHistory" [(ngModel)]="options.scenePath" (ngModelChange)="onSceneChanged()" autocomplete="off" required />
+                            <datalist id="sceneHistory">
+                                @for (path of sceneHistory; track path) { <option [value]="path"></option> }
+                            </datalist>
+                        </div>
+                        <div class="render-page__field">
+                            <label for="RenderEngine">Render Engine</label>
+                            <select id="RenderEngine" name="renderEngine" [(ngModel)]="options.renderEngine">
+                                <option value="BLENDER_EEVEE">EEVEE (Legacy)</option>
+                                <option value="BLENDER_EEVEE_NEXT">EEVEE</option>
+                                <option value="CYCLES">Cycles</option>
+                            </select>
+                        </div>
+                        <div class="render-page__field">
+                            <label for="GpuBackend">GPU Backend</label>
+                            <select id="GpuBackend" name="gpuBackend" [(ngModel)]="options.gpuBackend">
+                                <option value="vulkan">Vulkan</option>
+                                <option value="opengl">OpenGL</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Output</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field">
+                            <label for="OutputPattern">Output Pattern</label>
+                            <input id="OutputPattern" name="outputPattern" list="outputPatternHistory" [(ngModel)]="options.outputPattern" autocomplete="off" required />
+                            <datalist id="outputPatternHistory">
+                                @for (path of outputPatternHistory; track path) { <option [value]="path"></option> }
+                            </datalist>
+                        </div>
+                        <div class="render-page__field"><label for="OutputExtension">Extension</label><input id="OutputExtension" name="outputExtension" [(ngModel)]="options.outputExtension" /></div>
+                        <div class="render-page__field">
+                            <label for="ImageFormat">File Format</label>
+                            <select id="ImageFormat" name="imageFormat" [(ngModel)]="options.imageFormat">
+                                <option value="PNG">PNG</option>
+                                <option value="JPEG">JPEG</option>
+                                <option value="OPEN_EXR">OpenEXR</option>
+                                <option value="TIFF">TIFF</option>
+                            </select>
+                        </div>
+                        <div class="render-page__field"><label for="FramePadding">Frame Padding</label><input id="FramePadding" name="framePadding" type="number" min="1" max="8" [(ngModel)]="options.framePadding" /></div>
+                    </div>
+                </section>
+
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Frame Range</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field">
+                            <label for="FrameStart">Start Frame</label>
+                            <input id="FrameStart" name="frameStart" type="number" min="0" list="startFrameHistory" [(ngModel)]="options.frameStart" />
+                            <datalist id="startFrameHistory">@for (n of startFrameHistory; track n) { <option [value]="n"></option> }</datalist>
+                        </div>
+                        <div class="render-page__field">
+                            <label for="FrameEnd">End Frame</label>
+                            <input id="FrameEnd" name="frameEnd" type="number" min="0" list="endFrameHistory" [(ngModel)]="options.frameEnd" />
+                            <datalist id="endFrameHistory">@for (n of endFrameHistory; track n) { <option [value]="n"></option> }</datalist>
+                        </div>
+                        <div class="render-page__field">
+                            <label for="MaxSamples">Maximum Samples</label>
+                            <input id="MaxSamples" name="maxSamples" type="number" min="1" list="samplesHistory" [(ngModel)]="options.maxSamples" />
+                            <datalist id="samplesHistory">@for (n of samplesHistory; track n) { <option [value]="n"></option> }</datalist>
+                        </div>
+                        <div class="render-page__field"><label for="ChunkSize">Chunk Size</label><input id="ChunkSize" name="chunkSize" type="number" min="1" [(ngModel)]="options.chunkSize" /></div>
+                        <div class="render-page__check-field"><input id="Overwrite" name="overwrite" type="checkbox" [(ngModel)]="options.overwrite" /><label for="Overwrite">Overwrite existing frames</label></div>
+                    </div>
+                </section>
+
+                <section class="render-page__property-section">
+                    <div class="render-page__section-title">Retry & Recovery</div>
+                    <div class="render-page__section-content">
+                        <div class="render-page__field"><label for="MaxRetries">Max Retries</label><input id="MaxRetries" name="maxRetries" type="number" min="1" max="20" [(ngModel)]="options.maxRetries" /></div>
+                        <div class="render-page__field"><label for="RetryDelaySeconds">Retry Delay (sec)</label><input id="RetryDelaySeconds" name="retryDelaySeconds" type="number" min="0" [(ngModel)]="options.retryDelaySeconds" /></div>
+                    </div>
+                </section>
+            </form>
+
+            <div class="render-page__actions">
+                <div class="render-page__action-row">
+                    <button class="render-page__render-button" type="button" (click)="submitRender()" [disabled]="submitting || !!activeJobId">
+                        <span class="render-page__render-icon"></span> {{ submitting ? 'Submitting…' : 'Render' }}
+                    </button>
+                    @if (activeJobId) {
+                        <button class="render-page__stop-button" type="button" (click)="stopJob(activeJobId)">Stop</button>
+                    }
+                </div>
+                <div id="jobStatus" [class.render-page__job-status--running]="!!activeJobId" [class.render-page__job-status--failed]="consoleMode === 'Failed' || jobStatus === 'Submission failed'">{{ jobStatus }}</div>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="render-page__statusbar" aria-live="polite">
+        <span class="render-page__statusbar-label">SYSTEM LOADS</span>
+        <span id="systemLoadStatus">{{ systemLoadStatus }}</span>
+    </footer>
+</div>

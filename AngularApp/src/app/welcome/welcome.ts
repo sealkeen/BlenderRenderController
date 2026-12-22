@@ -1,14 +1,14 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { WelcomeService } from '../services/welcome.service';
 
 @Component({
     selector: 'app-welcome',
     standalone: true,
-    imports: [FormsModule],
-    templateUrl: './welcome.html',
-    styleUrl: './welcome.scss'
+    imports: [FormsModule, RouterLink],
+    templateUrl: './welcome.html'
 })
 export class Welcome implements OnInit {
     assemblyVersion = 'Unknown';
@@ -66,9 +66,5 @@ export class Welcome implements OnInit {
 
     getProjectName(path: string): string {
         return path.split(/[\\/]/).pop() || path;
-    }
-
-    getProjectResultsUrl(path: string): string {
-        return `/RenderResults?scene=${encodeURIComponent(path)}`;
     }
 }

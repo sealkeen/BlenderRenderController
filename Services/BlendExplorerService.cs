@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using BlenderRenderController.Abstractions;
 using BlenderRenderController.Models;
 
 namespace BlenderRenderController.Services;
 
 /// <summary>Lists safe locations and imports render outputs from selected .blend projects.</summary>
-public sealed class BlendExplorerService
+public sealed partial class BlendExplorerService
 {
     private static readonly HashSet<string> RenderExtensions = new(StringComparer.OrdinalIgnoreCase)
     { ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".exr", ".hdr", ".bmp", ".webp", ".tga", ".mp4", ".mov", ".mkv", ".avi", ".webm" };
@@ -18,8 +19,16 @@ public sealed class BlendExplorerService
     private readonly IApplicationSettingsStore _settings;
     private readonly IRenderResultsStore _results;
 
-    public BlendExplorerService(IApplicationSettingsStore settings, IRenderResultsStore results)
-    { _settings = settings; _results = results; }
+    public BlendExplorerService(
+        IApplicationSettingsStore settings,
+        IRenderResultsStore results,
+        IRenderFoldersStore renderFolders
+        )
+    {
+        _settings = settings;
+        _results = results;
+        _renderFolders = renderFolders;
+    }
 
     public IReadOnlyList<BlendExplorerRoot> GetRoots()
     {
@@ -52,15 +61,15 @@ public sealed class BlendExplorerService
 
     public BlendExplorerListing Browse(string requestedPath)
     {
-        var path = ValidateBrowseDirectoryPath(requestedPath);
-        var directories = new List<BlendExplorerEntry>();
-        var files = new List<BlendExplorerEntry>();
-        foreach (var entry in Directory.EnumerateFileSystemEntries(path))
+        string path = ValidateBrowseDirectoryPath(requestedPath);
+        List<BlendExplorerEntry> directories = [];
+        List<BlendExplorerEntry> files = [];
+        foreach (string entry in Directory.EnumerateFileSystemEntries(path))
         {
             try
             {
-                var attributes = File.GetAttributes(entry);
-                var name = Path.GetFileName(entry);
+                FileAttributes attributes = File.GetAttributes(entry);
+                string name = Path.GetFileName(entry);
                 if (string.IsNullOrEmpty(name) || name.StartsWith(".", StringComparison.Ordinal) ||
                     (attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0)
                     continue;
@@ -76,9 +85,10 @@ public sealed class BlendExplorerService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
         }
+
         directories.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
         files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
-        var parent = Path.GetDirectoryName(path);
+        string? parent = Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(parent) || PathComparer.Equals(parent, path) || !IsWithinExplorerRoot(parent)) parent = null;
         return new BlendExplorerListing(path, parent, directories, files);
     }
@@ -106,6 +116,7 @@ public sealed class BlendExplorerService
         outputDirectory = ValidateRenderOutputDirectoryPath(outputDirectory);
 
         var candidates = Directory.EnumerateFiles(outputDirectory, "*", SearchOption.TopDirectoryOnly)
+            .Where(IsEligibleRenderFile)
             .OrderBy(p => p, PathComparer)
             .ToArray();
 
@@ -194,7 +205,6 @@ public sealed class BlendExplorerService
         return await outputPath.Task;
     }
 
-
     private static bool IsEligibleRenderFile(string path)
     {
         if (!RenderExtensions.Contains(Path.GetExtension(path))) return false;
@@ -236,21 +246,14 @@ public sealed class BlendExplorerService
 
     private static string ValidateRenderOutputDirectoryPath(string path)
     {
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A render output directory path is required.");
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("A render output directory path is required.");
+
         var full = Path.GetFullPath(path);
+
         if (!Directory.Exists(full) || IsSystemPath(full) || HasSystemReparsePointTargetInPath(full))
             throw new UnauthorizedAccessException("The render output directory does not exist or resolves to a restricted system path.");
 
-        // The selected directory should contain render outputs, not arbitrary files.
-        var files = Directory.EnumerateFiles(full, "*", SearchOption.TopDirectoryOnly).ToArray();
-        var visibleFiles = files.Where(file =>
-        {
-            try { return (File.GetAttributes(file) & (FileAttributes.Hidden | FileAttributes.System)) == 0; }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
-        }).ToArray();
-        if (visibleFiles.Length == 0 || visibleFiles.Any(file => !RenderExtensions.Contains(Path.GetExtension(file))) ||
-            !visibleFiles.Any(IsEligibleRenderFile))
-            throw new UnauthorizedAccessException("The render output directory must contain at least one supported render file and no other visible file types.");
         return full;
     }
 
@@ -266,7 +269,6 @@ public sealed class BlendExplorerService
         }
         return false;
     }
-
 
     private static bool HasReparsePointInPath(string path)
     {

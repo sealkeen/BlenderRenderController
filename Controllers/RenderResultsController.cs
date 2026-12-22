@@ -1,5 +1,4 @@
-using BlenderRenderController.Models;
-using BlenderRenderController.Services;
+using BlenderRenderController.Abstractions;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BlenderRenderController.Controllers;
@@ -10,8 +9,13 @@ public sealed class RenderResultsController : Controller
     private readonly IRenderResultsStore _results;
     public RenderResultsController(IRenderResultsStore results) => _results = results;
 
-    [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] string? scene, [FromQuery] string? result, [FromQuery] int? page = null, [FromQuery] int pageSize = 25, CancellationToken ct = default)
+    [HttpGet("data")]
+    public async Task<IActionResult> Data(
+        [FromQuery] string? scene,
+        [FromQuery] string? result,
+        [FromQuery] int? page = null,
+        [FromQuery] int pageSize = 25,
+        CancellationToken ct = default)
     {
         var scenes = await _results.GetAllAsync(ct);
         var selectedScene = scenes.FirstOrDefault(x => string.Equals(x.Scene, scene, StringComparison.OrdinalIgnoreCase))
@@ -33,16 +37,20 @@ public sealed class RenderResultsController : Controller
         var currentPage = Math.Clamp(page ?? 1, 1, totalPages);
         var pagedResults = orderedResults.Skip((currentPage - 1) * pageSize).Take(pageSize).ToArray();
 
-        return View("~/Views/Render/RenderResults.cshtml", new RenderResultsPageViewModel
+        return Ok(new
         {
-            Scenes = scenes,
-            SelectedScene = selectedScene?.Scene,
-            SelectedResult = selectedResult,
-            PagedResults = pagedResults,
-            Page = currentPage,
-            PageSize = pageSize,
-            TotalPages = totalPages,
-            TotalResults = totalResults
+            scenes = scenes.Select(x => new
+            {
+                scene = x.Scene,
+                renderResults = x.RenderResults
+            }).ToArray(),
+            selectedScene = selectedScene?.Scene,
+            selectedResult,
+            pagedResults,
+            page = currentPage,
+            pageSize,
+            totalPages,
+            totalResults
         });
     }
 
@@ -62,9 +70,15 @@ public sealed class RenderResultsController : Controller
         var extension = Path.GetExtension(fullPath).ToLowerInvariant();
         var contentType = extension switch
         {
-            ".png" => "image/png", ".jpg" or ".jpeg" => "image/jpeg", ".webp" => "image/webp",
-            ".gif" => "image/gif", ".bmp" => "image/bmp", ".mp4" => "video/mp4",
-            ".webm" => "video/webm", ".mov" => "video/quicktime", ".m4v" => "video/x-m4v",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".webp" => "image/webp",
+            ".gif" => "image/gif",
+            ".bmp" => "image/bmp",
+            ".mp4" => "video/mp4",
+            ".webm" => "video/webm",
+            ".mov" => "video/quicktime",
+            ".m4v" => "video/x-m4v",
             _ => "application/octet-stream"
         };
         return PhysicalFile(fullPath, contentType, enableRangeProcessing: true);

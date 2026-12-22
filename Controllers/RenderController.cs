@@ -1,3 +1,4 @@
+using BlenderRenderController.Abstractions;
 using BlenderRenderController.Models;
 using BlenderRenderController.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -24,8 +25,8 @@ public sealed class RenderController : Controller
         _runHistory = runHistory; _systemLoads = systemLoads; _applicationSettings = applicationSettings; _defaults = options.Value;
     }
 
-    [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken ct)
+    [HttpGet("configuration")]
+    public async Task<IActionResult> Configuration(CancellationToken ct)
     {
         var history = await _runHistory.GetAsync(ct);
         var options = _defaults.Copy();
@@ -33,8 +34,7 @@ public sealed class RenderController : Controller
         if (!string.IsNullOrWhiteSpace(applicationSettings.LastBlenderExePath) && System.IO.File.Exists(applicationSettings.LastBlenderExePath))
             options.BlenderExe = applicationSettings.LastBlenderExePath;
 
-        // The newest remembered render becomes the initial selection. If no history
-        // exists yet, the three menus are seeded from appsettings.json.
+        // Restore the most recently used scene and its last frame/sample choices.
         var initial = history.FirstOrDefault() ?? new RenderRunPreset
         {
             BlenderExecutable = options.BlenderExe,
@@ -46,24 +46,32 @@ public sealed class RenderController : Controller
             options.BlenderExe = initial.BlenderExecutable;
         options.ScenePath = initial.Scene;
         options.OutputPattern = initial.OutputPattern;
-        var savedStartFrame = initial.StartFrames.LastOrDefault();
-        var savedEndFrame = initial.EndFrames.LastOrDefault();
-        var savedSamples = initial.Samples.LastOrDefault();
-        if (initial.StartFrames.Count > 0) options.FrameStart = savedStartFrame;
-        if (initial.EndFrames.Count > 0) options.FrameEnd = savedEndFrame;
-        if (initial.Samples.Count > 0) options.MaxSamples = savedSamples;
+        if (initial.StartFrames.Count > 0) options.FrameStart = initial.StartFrames[^1];
+        if (initial.EndFrames.Count > 0) options.FrameEnd = initial.EndFrames[^1];
+        if (initial.Samples.Count > 0) options.MaxSamples = initial.Samples[^1];
 
-        IReadOnlyList<RenderRunPreset> menuItems = history.Count > 0
+        IEnumerable<RenderRunPreset> menuItems = history.Count > 0
             ? history
             : new[] { initial };
 
-        return View(new RenderPageViewModel
+        return Ok(new
         {
-            Options = options,
-            RunHistory = menuItems,
-            RunningJobs = _state.Running()
+            options,
+            runHistory = ToClientHistory(menuItems),
+            runningJobs = _state.Running()
         });
     }
+
+    private static object[] ToClientHistory(IEnumerable<RenderRunPreset> history)
+        => history.Select(x => (object)new
+        {
+            blenderExecutable = x.BlenderExecutable,
+            scene = x.Scene,
+            outputPattern = x.OutputPattern,
+            startFrames = x.StartFrames,
+            endFrames = x.EndFrames,
+            samples = x.Samples
+        }).ToArray();
 
     [HttpPost("start")]
     public async Task<IActionResult> Start([FromBody] RenderRequest request, CancellationToken ct)
@@ -106,7 +114,7 @@ public sealed class RenderController : Controller
         {
             job.Id,
             job.Status,
-            RunHistory = history
+            runHistory = ToClientHistory(history)
         });
     }
 

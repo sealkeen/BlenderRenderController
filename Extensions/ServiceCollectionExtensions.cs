@@ -1,3 +1,4 @@
+using BlenderRenderController.Abstractions;
 using BlenderRenderController.Controllers;
 using BlenderRenderController.Models;
 using BlenderRenderController.Services;
@@ -7,7 +8,7 @@ namespace BlenderRenderController.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the Welcome, Render and Render Results MVC controllers, background
+    /// Registers the Angular host/API controllers, background
     /// worker, queues, process state, JSON stores, logging and GPU/system-load services.
     /// Static files cannot be registered in IServiceCollection: the host must call
     /// app.UseStaticFiles(). The project copies wwwroot assets to build and publish
@@ -21,15 +22,15 @@ public static class ServiceCollectionExtensions
             .AddApplicationPart(typeof(RenderController).Assembly);
 
         // Static assets are served by the host: call app.UseStaticFiles() after Build().
-        // The project file copies wwwroot/css/render-site.css (including Blend
-        // Explorer styles), wwwroot/js/render-site.js and wwwroot/js/blend-explorer.js
-        // into build and publish outputs, including referenced-project outputs.
+        // The project file copies wwwroot/css/render-site.css and the generated
+        // wwwroot/angular application assets into build/publish output.
 
 
         services.Configure<RenderOptions>(configuration.GetSection("BlenderRender"));
         services.AddSingleton<IRenderLogStore, InMemoryRenderLogStore>();
         services.AddSingleton<IRenderRunHistoryStore, JsonRenderRunHistoryStore>();
         services.AddSingleton<IRenderResultsStore, JsonRenderResultsStore>();
+        services.AddSingleton<IRenderFoldersStore, JsonRenderFoldersStore>();
         services.AddSingleton<BlendExplorerService>();
         services.AddSingleton<IApplicationSettingsStore, JsonApplicationSettingsStore>();
         services.AddSingleton<IRenderJobQueue, RenderJobQueue>();
