@@ -1,0 +1,57 @@
+<div class="results-page__folder-picker-controls">
+    <button type="button" class="blend-explorer__open-button" (click)="openExplorer()">
+        Browse output folder
+    </button>
+    <span class="results-page__folder-selected" [title]="explorer.selectedPath ?? ''">
+        {{ explorer.selectedPath ?? 'No folder selected' }}
+    </span>
+</div>
+
+@if (explorer.isOpen) {
+    <section class="blend-explorer folder-explorer" aria-hidden="false">
+        <div class="blend-explorer__backdrop" (click)="closeExplorer()"></div>
+        <div class="blend-explorer__dialog" role="dialog" aria-modal="true" aria-labelledby="folderExplorerTitle">
+            <header class="blend-explorer__header">
+                <div>
+                    <strong id="folderExplorerTitle">Folder Explorer</strong>
+                    <span class="blend-explorer__subtitle">Browse server directories · select a render output folder</span>
+                </div>
+                <button type="button" class="blend-explorer__close" (click)="closeExplorer()" [disabled]="importing" aria-label="Close Folder Explorer">×</button>
+            </header>
+            <div class="blend-explorer__toolbar">
+                <button type="button" (click)="goUp()" [disabled]="!explorer.listing?.parentPath || importing || explorer.loading">Up</button>
+                <span>{{ explorer.listing?.currentPath ?? 'Choose a location' }}</span>
+            </div>
+            <div class="blend-explorer__body folder-explorer__body">
+                <nav class="blend-explorer__roots" aria-label="Available locations">
+                    @for (root of explorer.roots; track root.path) {
+                        <button type="button" class="blend-explorer__root" [title]="root.path" (click)="browse(root.path)" [disabled]="importing">{{ root.name }}</button>
+                    }
+                </nav>
+                <div class="folder-explorer__listing">
+                    <h3>Folders</h3>
+                    <div class="blend-explorer__entries">
+                        @for (folder of explorer.listing?.directories ?? []; track folder.path) {
+                            <button type="button"
+                                class="blend-explorer__entry blend-explorer__entry--directory"
+                                [title]="folder.path"
+                                (click)="browse(folder.path)"
+                                [disabled]="importing">
+                                {{ folder.name }}
+                            </button>
+                        }
+                        @if (explorer.listing && explorer.listing.directories.length === 0) {
+                            <span>No subfolders</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <footer class="blend-explorer__footer">
+                <span role="status">{{ explorer.status }}</span>
+                <button type="button" (click)="importSelectedFolder()" [disabled]="!explorer.selectedPath || importing">
+                    {{ importing ? 'Importing…' : 'Import this folder' }}
+                </button>
+            </footer>
+        </div>
+    </section>
+}

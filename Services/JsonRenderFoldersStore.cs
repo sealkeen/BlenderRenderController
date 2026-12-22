@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using BlenderRenderController.Abstractions;
 
 namespace BlenderRenderController.Services;
@@ -19,6 +19,29 @@ public sealed class JsonRenderFoldersStore : IRenderFoldersStore
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "AspNetCoreRenderController",
             "render-folder.json");
+    }
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken);
+        try
+        {
+            if (!File.Exists(_filePath))
+                return new Dictionary<string, IReadOnlyList<string>>();
+
+            await using FileStream input = File.OpenRead(_filePath);
+            Dictionary<string, List<string>> data =
+                await JsonSerializer.DeserializeAsync<Dictionary<string, List<string>>>(input, JsonOptions, cancellationToken) ?? [];
+
+            return data.ToDictionary(
+                pair => pair.Key,
+                pair => (IReadOnlyList<string>)pair.Value.ToArray(),
+                PathComparer);
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
     public async Task AddManyAsync(

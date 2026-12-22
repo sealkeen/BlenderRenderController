@@ -8,6 +8,7 @@ import {
     RenderOptions,
     RenderRunPreset,
     RenderResultsData,
+    RenderFolderEntry,
     SystemLoadSnapshot
 } from '../models/render.models';
 
@@ -47,15 +48,31 @@ export class RenderService {
         return this.http.post(`/Render/jobs/${id}/stop`, {});
     }
 
+    getRenderFolders(): Observable<RenderFolderEntry[]> {
+        return this.http.get<RenderFolderEntry[]>('/RenderResults/folders');
+    }
+
+    getSceneMediaUrl(scene: string, path: string): string {
+        return `/RenderResults/media?scene=${encodeURIComponent(scene)}&path=${encodeURIComponent(path)}`;
+    }
+
+    getFolderMediaUrl(folder: string, path: string): string {
+        return `/RenderResults/folder-media?folder=${encodeURIComponent(folder)}&path=${encodeURIComponent(path)}`;
+    }
+
     getResults(params: {
         scene?: string | null;
         result?: string | null;
         page?: number;
         pageSize?: number;
+        source?: 'scene' | 'folder';
+        folder?: string | null;
     }): Observable<RenderResultsData> {
         return this.http.get<RenderResultsData>('/RenderResults/data', { params: {
             ...(params.scene ? { scene: params.scene } : {}),
             ...(params.result ? { result: params.result } : {}),
+            ...(params.source ? { source: params.source } : {}),
+            ...(params.folder ? { folder: params.folder } : {}),
             ...(params.page ? { page: params.page } : {}),
             pageSize: params.pageSize ?? 25
         }});

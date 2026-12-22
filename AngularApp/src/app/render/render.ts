@@ -11,6 +11,8 @@ import {
     SystemLoadSnapshot
 } from '../models/render.models';
 import { RenderService } from '../services/render.service';
+import { BlendExplorerComponent } from '../explorers/blend-explorer.component';
+import { BlendExplorerImportResult } from '../models/render.models';
 
 interface ConsoleLine {
     text: string;
@@ -20,7 +22,7 @@ interface ConsoleLine {
 @Component({
     selector: 'app-render',
     standalone: true,
-    imports: [FormsModule, RouterLink],
+    imports: [FormsModule, RouterLink, BlendExplorerComponent],
     templateUrl: './render.html'
 })
 export class Render implements OnInit, OnDestroy {
@@ -137,6 +139,12 @@ export class Render implements OnInit, OnDestroy {
 
     get samplesHistory(): number[] {
         return [...(this.currentScenePreset?.samples ?? [])].reverse();
+    }
+
+    onBlendSceneSelected(path: string): void {
+        this.options.scenePath = path;
+        this.onSceneChanged();
+        this.changeDetector.detectChanges();
     }
 
     onSceneChanged(): void {

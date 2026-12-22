@@ -88,3 +88,7 @@
             .render-page__main { padding: 4px; gap: 5px; }
             .render-page__topbar-state { display: none; }
         }
+
+.render-page__scene-path-row { display: flex; align-items: center; gap: 8px; }
+.render-page__scene-path-row > input { flex: 1; min-width: 0; }
+.render-page__scene-path-row app-blend-explorer { flex: 0 0 auto; }
