@@ -1,18 +1,49 @@
-.results-page__scene-picker { gap: 7px; }
-.results-page__scene-picker-controls { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.results-page__scene-picker-controls select { flex: 1; width: auto; }
 .blend-explorer__open-button,
 .blend-explorer__footer button,
 .blend-explorer__toolbar button {
-    min-height: 29px; padding: 5px 11px; border: 1px solid #111315; border-radius: 3px;
-    color: #e7e8ea; background: #414449; font: inherit; cursor: pointer; white-space: nowrap;
+    min-height: 32px;
+    padding: 5px 11px;
+    border: 1px solid #111315;
+    border-radius: 3px;
+    color: #e7e8ea;
+    background: #3b3e43;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .12s ease, border-color .12s ease;
 }
+
 .blend-explorer__open-button:hover,
-.blend-explorer__footer button:hover,
-.blend-explorer__toolbar button:hover { background: #55595f; }
+.blend-explorer__toolbar button:hover {
+    background: #50545a;
+    border-color: #666b73;
+}
+
+.blend-explorer__footer button {
+    background: #a85e2d;
+    border-color: #75401e;
+    font-weight: 600;
+}
+
+.blend-explorer__footer button:hover {
+    background: #c0713b;
+    border-color: #a85e2d;
+}
+
+.blend-explorer__open-button:focus-visible,
+.blend-explorer__footer button:focus-visible,
+.blend-explorer__toolbar button:focus-visible {
+    outline: 1px solid var(--orange, #e87932);
+    outline-offset: 2px;
+}
+
 .blend-explorer__open-button:disabled,
 .blend-explorer__footer button:disabled,
-.blend-explorer__toolbar button:disabled { opacity: .45; cursor: default; }
+.blend-explorer__toolbar button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
 .blend-explorer[hidden] { display: none; }
 .blend-explorer { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 3vh 3vw; }
 .blend-explorer__backdrop { position: absolute; inset: 0; background: #08090bdc; }
@@ -33,11 +64,38 @@
 .blend-explorer__roots { display: flex; flex-direction: column; gap: 3px; overflow: auto; padding: 9px; background: #222427; border-right: 1px solid #171819; }
 .blend-explorer__root { padding: 8px; border: 1px solid transparent; border-radius: 3px; color: #d9dbde; background: transparent; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .blend-explorer__root:hover { background: #35383d; border-color: #44474d; }
-.blend-explorer__listing { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; min-height: 0; }
-.blend-explorer__listing section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.blend-explorer__listing section + section { border-left: 1px solid #171819; }
+
+.blend-explorer__listing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.blend-explorer__listing section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
 .blend-explorer__listing h3 { margin: 0; padding: 10px 12px; color: #c9cbd0; background: #303236; border-bottom: 1px solid #1b1d1f; font-size: 11px; font-weight: 600; }
-.blend-explorer__entries { overflow: auto; min-height: 0; padding: 7px; color: #888d94; font-size: 11px; }
+
+.blend-explorer__entries {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 7px;
+    color: #888d94;
+    font-size: 11px;
+}
+
 .blend-explorer__entry { display: block; width: 100%; overflow: hidden; padding: 7px 8px; border: 1px solid transparent; border-radius: 3px; color: #d7d9dc; background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .blend-explorer__entry--directory::before { content: "▸  "; color: #e7a54a; }
 .blend-explorer__entry--file::before { content: "▧  "; color: #91b9e8; }
@@ -45,7 +103,6 @@
 .blend-explorer__entry--selected { background: #51402f; border-color: #d98239; }
 .blend-explorer__footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 12px; background: #242629; border-top: 1px solid #171819; }
 .blend-explorer__footer span { overflow: hidden; color: #aeb2b8; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.blend-explorer__footer button { background: #a85e2d; border-color: #75401e; font-weight: 600; }
 .blend-explorer--busy .blend-explorer__dialog { cursor: progress; }
 .blend-explorer--busy .blend-explorer__body { opacity: .55; pointer-events: none; }
 body.blend-explorer-open { overflow: hidden; }
@@ -55,6 +112,47 @@ body.blend-explorer-open { overflow: hidden; }
     .blend-explorer__body { grid-template-columns: 125px minmax(0, 1fr); }
     .blend-explorer__listing { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
     .blend-explorer__listing section + section { border-left: 0; border-top: 1px solid #171819; }
-    .results-page__scene-picker-controls { align-items: stretch; }
-    .blend-explorer__open-button { padding-inline: 8px; }
+    
+    .results-page__selection-controls {
+        align-items: stretch;
+    }
+
+    .results-page__selection-controls .blend-explorer__open-button {
+        padding-inline: 8px;
+    }
+}
+
+
+/* The folder picker mirrors the scene picker layout and shares the explorer modal shell. */
+.folder-explorer__body {
+    grid-template-columns: 190px minmax(0, 1fr);
+}
+
+.folder-explorer__listing {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.folder-explorer__listing .blend-explorer__entries {
+    flex: 1 1 0;
+}
+
+.folder-explorer__listing h3 {
+    margin: 0;
+    padding: 10px 12px;
+    color: #c9cbd0;
+    background: #303236;
+    border-bottom: 1px solid #1b1d1f;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.folder-explorer__listing .blend-explorer__entries { flex: 1; }
+@media (max-width: 700px) {
+    .results-page__folder-picker-controls { align-items: stretch; }
+    .results-page__folder-selected { min-height: 29px; }
+    .folder-explorer__body { grid-template-columns: 125px minmax(0, 1fr); }
 }

@@ -56,7 +56,10 @@
                         </div>
                         <div class="render-page__field">
                             <label for="ScenePath">Scene</label>
-                            <input id="ScenePath" name="scenePath" list="sceneHistory" [(ngModel)]="options.scenePath" (ngModelChange)="onSceneChanged()" autocomplete="off" required />
+                            <div class="render-page__scene-path-row">
+                                <input id="ScenePath" name="scenePath" list="sceneHistory" [(ngModel)]="options.scenePath" (ngModelChange)="onSceneChanged()" autocomplete="off" required />
+                                <app-blend-explorer [selectionOnly]="true" (pathSelected)="onBlendSceneSelected($event)"></app-blend-explorer>
+                            </div>
                             <datalist id="sceneHistory">
                                 @for (path of sceneHistory; track path) { <option [value]="path"></option> }
                             </datalist>

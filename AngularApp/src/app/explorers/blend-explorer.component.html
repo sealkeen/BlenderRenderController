@@ -1,0 +1,61 @@
+<button type="button" class="blend-explorer__open-button" (click)="openExplorer()">
+    Open a scene
+</button>
+
+@if (explorer.isOpen) {
+    <section class="blend-explorer" aria-hidden="false">
+        <div class="blend-explorer__backdrop" (click)="closeExplorer()"></div>
+        <div class="blend-explorer__dialog" role="dialog" aria-modal="true" aria-labelledby="blendExplorerTitle">
+            <header class="blend-explorer__header">
+                <div>
+                    <strong id="blendExplorerTitle">Blend Explorer</strong>
+                    <span class="blend-explorer__subtitle">Browse server directories · .blend projects only</span>
+                </div>
+                <button type="button" class="blend-explorer__close" (click)="closeExplorer()" [disabled]="importing" aria-label="Close Blend Explorer">×</button>
+            </header>
+            <div class="blend-explorer__toolbar">
+                <button type="button" (click)="goUp()" [disabled]="!explorer.listing?.parentPath || importing || explorer.loading">Up</button>
+                <span>{{ explorer.listing?.currentPath ?? 'Choose a location' }}</span>
+            </div>
+            <div class="blend-explorer__body">
+                <nav class="blend-explorer__roots" aria-label="Available locations">
+                    @for (item of explorer.roots; track item.path) {
+                        <button type="button" class="blend-explorer__root" [title]="item.path" (click)="browse(item.path)">{{ item.name }}</button>
+                    }
+                </nav>
+                <div class="blend-explorer__listing">
+                    <section>
+                        <h3>Folders</h3>
+                        <div class="blend-explorer__entries">
+                            @for (entry of explorer.listing?.directories ?? []; track entry.path) {
+                                <button type="button" class="blend-explorer__entry blend-explorer__entry--directory" [title]="entry.path" (click)="browse(entry.path)">{{ entry.name }}</button>
+                            }
+                            @if (explorer.listing && explorer.listing.directories.length === 0) { <span>No folders</span> }
+                        </div>
+                    </section>
+                    <section>
+                        <h3>.blend files</h3>
+                        <div class="blend-explorer__entries">
+                            @for (entry of explorer.listing?.blendFiles ?? []; track entry.path) {
+                                <button type="button" class="blend-explorer__entry blend-explorer__entry--file"
+                                    [class.blend-explorer__entry--selected]="explorer.selectedPath === entry.path"
+                                    [title]="entry.path" (click)="selectBlendFile(entry)">{{ entry.name }}</button>
+                            }
+                            @if (explorer.listing && explorer.listing.blendFiles.length === 0) { <span>No .blend files</span> }
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <footer class="blend-explorer__footer">
+                <span role="status">{{ explorer.status }}</span>
+                @if (selectionOnly) {
+                    <button type="button" (click)="chooseSelectedPath()" [disabled]="!explorer.selectedPath">Select scene path</button>
+                } @else {
+                    <button type="button" (click)="importSelected()" [disabled]="!explorer.selectedPath || importing">
+                        {{ importing ? 'Loading…' : 'Load selected project' }}
+                    </button>
+                }
+            </footer>
+        </div>
+    </section>
+}

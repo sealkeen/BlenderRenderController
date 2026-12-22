@@ -52,7 +52,10 @@ export interface SystemLoadSnapshot {
     vramUsedMb?: number | null;
 }
 
+export interface RenderFolderEntry { folder: string; renderResults: string[]; }
+
 export interface RenderResultsData {
+    selectedFolder?: string | null;
     scenes: { scene: string; renderResults: string[] }[];
     selectedScene: string | null;
     selectedResult: string | null;

@@ -1,21 +1,15 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, Subscription } from 'rxjs';
-import {
-    BlendExplorerEntry,
-    BlendExplorerImportResult,
-    BlendExplorerListing,
-    BlendExplorerRoot,
-    FolderExplorerListing,
-    RenderResultsData
-} from '../models/render.models';
+import { BlendExplorerImportResult, RenderFolderEntry, RenderResultsData } from '../models/render.models';
 import { RenderService } from '../services/render.service';
-import { BlendExplorerService } from '../services/blend-explorer.service';
+import { BlendExplorerComponent } from '../explorers/blend-explorer.component';
+import { FolderExplorerComponent } from '../explorers/folder-explorer.component';
 
 @Component({
     selector: 'app-render-results',
     standalone: true,
-    imports: [RouterLink],
+    imports: [RouterLink, BlendExplorerComponent, FolderExplorerComponent],
     templateUrl: './render-results.html'
 })
 export class RenderResults implements OnInit, OnDestroy {
@@ -25,40 +19,31 @@ export class RenderResults implements OnInit, OnDestroy {
     };
     loading = true;
     errorMessage = '';
-
-    folderPickerOpen = false;
-    folderListing: FolderExplorerListing | null = null;
+    
+    scenes: { scene: string; renderResults: string[] }[] = [];
+    folderImportStatus = '';
+    folders: RenderFolderEntry[] = [];
+    viewSource: 'scene' | 'folder' = 'scene';
     selectedFolder: string | null = null;
-    folderExplorerStatus = 'Select a render output folder.';
-    folderImporting = false;
-
-    explorerOpen = false;
-    roots: BlendExplorerRoot[] = [];
-    listing: BlendExplorerListing | null = null;
-    selectedBlendFile: string | null = null;
-    explorerStatus = 'Select a .blend project.';
-    importing = false;
 
     private routeSubscription?: Subscription;
-    private readonly beforeUnloadHandler = (event: BeforeUnloadEvent) => {
-        if (!this.importing) return;
-        event.preventDefault();
-        event.returnValue = 'Blender is reading the selected project. Leaving now may interrupt the operation.';
-    };
-
+    private resultsRequestId = 0;
+    
     constructor(
         private readonly route: ActivatedRoute,
         private readonly router: Router,
         private readonly api: RenderService,
-        private readonly explorer: BlendExplorerService,
         private readonly changeDetector: ChangeDetectorRef
     ) {}
 
     ngOnInit(): void {
+        void this.loadFolders();
         this.routeSubscription = this.route.queryParamMap.subscribe(params => {
             void this.loadResults({
                 scene: params.get('scene'),
                 result: params.get('result'),
+                source: params.get('source') === 'folder' ? 'folder' : 'scene',
+                folder: params.get('folder'),
                 page: params.has('page') ? (Number(params.get('page')) || 1) : undefined,
                 pageSize: Number(params.get('pageSize')) || 25
             });
@@ -67,7 +52,6 @@ export class RenderResults implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.routeSubscription?.unsubscribe();
-        window.removeEventListener('beforeunload', this.beforeUnloadHandler);
     }
 
     private async loadResults(params: {
@@ -75,29 +59,97 @@ export class RenderResults implements OnInit, OnDestroy {
         result: string | null;
         page?: number;
         pageSize: number;
+        source?: 'scene' | 'folder';
+        folder?: string | null;
     }): Promise<void> {
+        const requestId = ++this.resultsRequestId;
         this.loading = true;
         this.errorMessage = '';
+
+        this.loading = true;
+        this.errorMessage = '';
+
         try {
-            this.data = await firstValueFrom(this.api.getResults(params));
+            const data = await firstValueFrom(this.api.getResults(params));
+
+            if (requestId !== this.resultsRequestId)
+                return;
+
+            this.data = data;
+
+            if (data.scenes.length > 0)
+                this.scenes = data.scenes;
+
+            this.data = data;
+
+            this.viewSource = params.source ?? 'scene';
+            this.selectedFolder = this.viewSource === 'folder'
+                ? data.selectedFolder ?? params.folder ?? null
+                : null;
         } catch (error) {
+            if (requestId !== this.resultsRequestId)
+                return;
+
             this.errorMessage = this.errorText(error);
         } finally {
-            this.loading = false;
-            this.changeDetector.detectChanges();
+            if (requestId === this.resultsRequestId) {
+                this.loading = false;
+                this.changeDetector.detectChanges();
+            }
         }
     }
 
-    selectScene(scene: string): void {
+    async loadFolders(): Promise<void> {
+        try {
+            this.folders = await firstValueFrom(this.api.getRenderFolders());
+            this.changeDetector.detectChanges();
+        } catch (error) {
+            this.folderImportStatus = this.errorText(error);
+        }
+    }
+
+    selectFolder(folder: string): void {
+        if (!folder) return;
+
+        this.viewSource = 'folder';
+        this.selectedFolder = folder;
+
         void this.router.navigate(['/RenderResults'], {
-            queryParams: { scene, page: 1, pageSize: this.data.pageSize }
+            queryParams: {
+                source: 'folder',
+                folder,
+                scene: null,
+                result: null,
+                page: 1,
+                pageSize: this.data.pageSize
+            }
+        });
+    }
+
+    selectScene(scene: string): void {
+        if (!scene) return;
+
+        this.viewSource = 'scene';
+        this.selectedFolder = null;
+
+        void this.router.navigate(['/RenderResults'], {
+            queryParams: {
+                source: 'scene',
+                scene,
+                folder: null,
+                result: null,
+                page: 1,
+                pageSize: this.data.pageSize
+            }
         });
     }
 
     selectResult(path: string): void {
         void this.router.navigate(['/RenderResults'], {
             queryParams: {
-                scene: this.data.selectedScene,
+                source: this.viewSource,
+                folder: this.viewSource === 'folder' ? this.selectedFolder : null,
+                scene: this.viewSource === 'scene' ? this.data.selectedScene : null,
                 result: path,
                 page: this.data.page,
                 pageSize: this.data.pageSize
@@ -109,6 +161,8 @@ export class RenderResults implements OnInit, OnDestroy {
         const pageSize = Number(value) || 25;
         void this.router.navigate(['/RenderResults'], {
             queryParams: {
+                source: this.viewSource,
+                folder: this.selectedFolder,
                 scene: this.data.selectedScene,
                 result: this.data.selectedResult,
                 page: this.data.page,
@@ -120,7 +174,9 @@ export class RenderResults implements OnInit, OnDestroy {
     goToPage(page: number): void {
         void this.router.navigate(['/RenderResults'], {
             queryParams: {
-                scene: this.data.selectedScene,
+                source: this.viewSource,
+                folder: this.viewSource === 'folder' ? this.selectedFolder : null,
+                scene: this.viewSource === 'scene' ? this.data.selectedScene : null,
                 result: this.data.selectedResult,
                 page,
                 pageSize: this.data.pageSize
@@ -129,13 +185,16 @@ export class RenderResults implements OnInit, OnDestroy {
     }
 
     get mediaUrl(): string | null {
-        return this.data.selectedResult && this.data.selectedScene
-            ? this.getMediaUrl(this.data.selectedScene, this.data.selectedResult)
-            : null;
-    }
+        if (!this.data.selectedResult) return null;
 
-    getMediaUrl(scene: string, path: string): string {
-        return `/RenderResults/media?scene=${encodeURIComponent(scene)}&path=${encodeURIComponent(path)}`;
+        if (this.viewSource === 'folder')
+            return this.selectedFolder
+                ? this.api.getFolderMediaUrl(this.selectedFolder, this.data.selectedResult)
+                : null;
+
+        return this.data.selectedScene
+            ? this.api.getSceneMediaUrl(this.data.selectedScene, this.data.selectedResult)
+            : null;
     }
 
     isVideo(path: string | null): boolean {
@@ -161,158 +220,27 @@ export class RenderResults implements OnInit, OnDestroy {
         return Math.min(this.data.page * this.data.pageSize, this.data.totalResults);
     }
 
-    async openExplorer(): Promise<void> {
-        this.explorerOpen = true;
-        this.roots = [];
-        this.listing = null;
-        this.selectedBlendFile = null;
-        this.explorerStatus = 'Loading available locations…';
-        try {
-            this.roots = await firstValueFrom(this.explorer.getRoots());
-            if (this.roots.length) await this.browse(this.roots[0].path);
-            else this.explorerStatus = 'No browsable locations were found.';
-        } catch (error) {
-            this.explorerStatus = this.errorText(error);
-        }
-    }
-
-    closeExplorer(): void {
-        if (this.importing) return;
-        this.explorerOpen = false;
-    }
-
-    async browse(path: string): Promise<void> {
-        this.explorerStatus = 'Reading directory…';
-        this.selectedBlendFile = null;
-        try {
-            this.listing = await firstValueFrom(this.explorer.browse(path));
-            this.explorerStatus = `${this.listing.directories.length} folders · ${this.listing.blendFiles.length} blend files`;
-        } catch (error) {
-            this.explorerStatus = this.errorText(error);
-        }
-        this.changeDetector.detectChanges();
-    }
-
-    selectBlendFile(file: BlendExplorerEntry): void {
-        this.selectedBlendFile = file.path;
-        this.explorerStatus = `Selected: ${file.name}`;
-    }
-
-    goUp(): void {
-        const parent = this.listing?.parentPath;
-        if (parent) void this.browse(parent);
-    }
-
     getMediaUrlForSelectedScene(path: string): string {
-        return this.data.selectedScene ? this.getMediaUrl(this.data.selectedScene, path) : '';
+        if (this.viewSource === 'folder')
+            return this.selectedFolder ? this.api.getFolderMediaUrl(this.selectedFolder, path) : '';
+
+        return this.data.selectedScene ? this.api.getSceneMediaUrl(this.data.selectedScene, path) : '';
     }
 
-    async importSelected(): Promise<void> {
-        if (!this.selectedBlendFile || this.importing) return;
-        this.importing = true;
-        window.addEventListener('beforeunload', this.beforeUnloadHandler);
-        this.explorerStatus = 'Blender is loading the .blend file and reading the active scene output path. Please wait…';
-        try {
-            const result: BlendExplorerImportResult = await firstValueFrom(this.explorer.importProject(this.selectedBlendFile));
-            this.explorerStatus = `Loaded ${result.importedCount} render result(s) from ${result.outputDirectory}`;
-            this.explorerOpen = false;
-            await this.router.navigate(['/RenderResults'], {
-                queryParams: { scene: result.scene, page: 1, pageSize: this.data.pageSize }
-            });
-        } catch (error) {
-            this.explorerStatus = this.errorText(error);
-        } finally {
-            this.importing = false;
-            window.removeEventListener('beforeunload', this.beforeUnloadHandler);
-            this.changeDetector.detectChanges();
-        }
+    onBlendImported(result: BlendExplorerImportResult): void {
+        void this.router.navigate(['/RenderResults'], {
+            queryParams: { scene: result.scene, page: 1, pageSize: this.data.pageSize }
+        });
+    }
+
+    onFolderImported(result: BlendExplorerImportResult): void {
+        this.folderImportStatus =
+            `Imported ${result.importedCount} render result(s) from ${result.outputDirectory}.`;
+        void this.loadFolders().then(() => this.selectFolder(result.outputDirectory));
     }
 
     private errorText(error: unknown): string {
         const value = error as { error?: { message?: string; title?: string }; message?: string };
         return value?.error?.message ?? value?.error?.title ?? value?.message ?? 'Request failed.';
-    }
-
-    async openFolderPicker(): Promise<void> {
-        this.folderPickerOpen = true;
-        this.folderListing = null;
-        this.selectedFolder = null;
-        this.folderExplorerStatus = 'Loading available locations…';
-
-        try {
-            this.roots = await firstValueFrom(this.explorer.getRoots());
-
-            if (this.roots.length > 0) {
-                await this.browseFolder(this.roots[0].path);
-            } else {
-                this.folderExplorerStatus = 'No browsable locations were found.';
-            }
-        } catch (error) {
-            this.folderExplorerStatus = this.errorText(error);
-        }
-
-        this.changeDetector.detectChanges();
-    }
-
-    closeFolderPicker(): void {
-        if (this.folderImporting)
-            return;
-
-        this.folderPickerOpen = false;
-    }
-
-    async browseFolder(path: string): Promise<void> {
-        this.folderExplorerStatus = 'Reading directory…';
-        this.selectedFolder = null;
-
-        try {
-            this.folderListing = await firstValueFrom(
-                this.explorer.browseFolder(path)
-            );
-
-            this.folderExplorerStatus =
-                `${this.folderListing.directories.length} subfolders`;
-        } catch (error) {
-            this.folderExplorerStatus = this.errorText(error);
-        }
-
-        this.changeDetector.detectChanges();
-    }
-
-    selectFolder(folder: BlendExplorerEntry): void {
-        this.selectedFolder = folder.path;
-        this.folderExplorerStatus = `Selected: ${folder.name}`;
-    }
-
-    goUpFolder(): void {
-        const parent = this.folderListing?.parentPath;
-
-        if (parent)
-            void this.browseFolder(parent);
-    }
-
-    async importSelectedFolder(): Promise<void> {
-        if (!this.selectedFolder || this.folderImporting)
-            return;
-
-        this.folderImporting = true;
-        this.folderExplorerStatus = 'Importing render output files…';
-
-        try {
-            const result: BlendExplorerImportResult = await firstValueFrom(
-                this.explorer.importFolder(this.selectedFolder)
-            );
-
-            this.folderExplorerStatus =
-                `Imported ${result.importedCount} render result(s) from ${result.outputDirectory}`;
-
-            this.selectedFolder = result.outputDirectory;
-            this.folderPickerOpen = false;
-        } catch (error) {
-            this.folderExplorerStatus = this.errorText(error);
-        } finally {
-            this.folderImporting = false;
-            this.changeDetector.detectChanges();
-        }
     }
 }
